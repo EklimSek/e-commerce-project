@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
 
@@ -12,7 +12,10 @@ export default function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
   const navigate = useNavigate();
+  const location = useLocation();
+  const destination = location.state?.from?.pathname || "/shop";
 
   const [showPassword, setShowPassword] = useState(false);
 
@@ -47,7 +50,7 @@ export default function LoginForm() {
 
         await getCartItems();
         
-        navigate('/shop')
+        navigate(destination, { replace: true });
     
       }else{
         setError(data.message)

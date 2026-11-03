@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, X, Eye, EyeOff, AlertCircle} from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import useAuthStore from "../../store/auth.js";
 
 const getPasswordStrength = (password) => {
   if (!password) return { score: 0, label: "", color: "" };
@@ -47,7 +48,11 @@ export default function SignupForm() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
 
+  const setUser = useAuthStore((state) => state.setUser);
+
   const navigate = useNavigate();
+  const location = useLocation();
+  const destination = location.state?.from?.pathname || "/shop";
 
   const isFormValid =
     firstName.trim() !== "" &&
@@ -85,7 +90,8 @@ export default function SignupForm() {
       const data = await res.json();
   
       if(data.success){
-        navigate('/shop')
+        setUser(data.user);
+        navigate(destination, { replace: true });
       }else{
         setError(data.message)
       }
@@ -101,11 +107,6 @@ export default function SignupForm() {
       setPassword("");
       setConfirmPassword("")
     }
-    
-
-
-
-
   }
 
   return (

@@ -161,13 +161,10 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
     }
   };
 
-  const subtotal = cart.reduce(
+  const displayTotal = cart.reduce(
     (sum, item) => sum + item.product.price * item.quantity,
     0,
   );
-
-  const tax = subtotal * 0.085; // TODO: replace with your real tax calculation
-  const displayTotal = subtotal + tax;
 
   return (
     <aside className="checkout-summary">
@@ -219,7 +216,7 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
         <div className="checkout-summary__totals">
           <div className="checkout-summary__total-row">
             <span>Subtotal</span>
-            <span>${subtotal.toFixed(2)}</span>
+            <span>${displayTotal.toFixed(2)}</span>
           </div>
           <div className="checkout-summary__total-row">
             <span>Shipping</span>
@@ -227,7 +224,7 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
           </div>
           <div className="checkout-summary__total-row">
             <span>Tax (Calculated)</span>
-            <span>${tax.toFixed(2)}</span>
+            <span>0.00</span>
           </div>
           <div className="checkout-summary__total-row checkout-summary__total-row--grand">
             <span>Total</span>

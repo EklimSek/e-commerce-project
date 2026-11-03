@@ -224,7 +224,7 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
           </div>
           <div className="checkout-summary__total-row">
             <span>Tax (Calculated)</span>
-            <span>0.00</span>
+            <span>$0.00</span>
           </div>
           <div className="checkout-summary__total-row checkout-summary__total-row--grand">
             <span>Total</span>

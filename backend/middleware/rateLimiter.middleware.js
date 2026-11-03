@@ -2,7 +2,7 @@ import { rateLimit } from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
 import redis from "../config/redis.js";
 
-const makeLimiter = (windowMs, max, message) =>
+const makeLimiter = (windowMs, max, message, prefix) =>
   rateLimit({
     windowMs,
     max,
@@ -12,6 +12,7 @@ const makeLimiter = (windowMs, max, message) =>
     store: new RedisStore({
       // ioredis exposes raw commands via .call(command, ...args)
       sendCommand: (...args) => redis.call(...args),
+      prefix,
     }),
   });
 
@@ -19,19 +20,22 @@ const makeLimiter = (windowMs, max, message) =>
 export const authLimiter = makeLimiter(
   10 * 60 * 1000, // 10 min
   5,
-  "Too many login attempts. Try again later."
+  "Too many login attempts. Try again later.",
+  "rl:auth:",
 );
 
 // Strict — checkout / cancel, prevents hammering Bakong via your API
 export const paymentLimiter = makeLimiter(
   60 * 1000, // 1 min
   10,
-  "Too many payment requests. Please slow down."
+  "Too many payment requests. Please slow down.",
+  "rl:payment:",
 );
 
 // Looser — general browsing/search
 export const generalLimiter = makeLimiter(
   60 * 1000,
   100,
-  "Too many requests. Please slow down."
+  "Too many requests. Please slow down.",
+  "rl:general:",
 );

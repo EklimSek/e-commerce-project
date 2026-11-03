@@ -1,4 +1,4 @@
-import User from "../models/user.model.js";
+import toUserResponse from "../utils/responseHelper.js";
 
 // This end point get both cart item and user info
 export const getSessionData = async (req, res) => {
@@ -15,12 +15,7 @@ export const getSessionData = async (req, res) => {
         
         res.status(200).json({ success: true, data: {
             cart: user.cartItems, 
-            user: {
-                _id: user._id,
-                fullName: user.fullName,
-                email: user.email,
-                role: user.role
-            }
+            user: toUserResponse(user),
         }});
         
     } catch (error) {

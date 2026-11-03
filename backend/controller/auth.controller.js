@@ -4,6 +4,8 @@ import { signUpService, signInService } from "../services/auth.service.js";
 import jwt from "jsonwebtoken";
 import redis from "../config/redis.js";
 
+import toUserResponse from "../utils/responseHelper.js";
+
 const setCookies = async (res, accessToken, refreshToken) => {
 
   res.cookie("accessToken", accessToken, {
@@ -48,13 +50,8 @@ export const signUp = async (req, res) => {
 
     res.status(201).json({ 
       success: true, 
-      user: {
-        _id: user._id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        role: user.role
-    }});
+      user: toUserResponse(user),
+    });
 
   } catch (error) {
     if (error.code === 11000) {
@@ -80,12 +77,10 @@ export const signIn = async (req, res) => {
     try{
         const { user, accessToken, refreshToken } = await signInService(userData);
         setCookies(res, accessToken, refreshToken);
-        res.status(200).json({ success: true, user: {
-          _id: user._id,
-          fullName: user.fullName,
-          email: user.email,
-          role: user.role
-        }});
+        res.status(200).json({
+          success: true, 
+          user: toUserResponse(user)
+        });
         
     }catch (error){
       if(error.isOperational){
@@ -161,10 +156,9 @@ export const refreshToken = async (req, res) => {
 }
 
 export const getMe = async (req, res) => {
-  res.status(200).json({ success: true, user: {
-    _id: user._id,
-    fullName: user.fullName,
-    email: user.email,
-    role: user.role
-  }});
+  const { user } = req;
+  res.status(200).json({
+    success: true, 
+    user: toUserResponse(user)}
+  );
 }

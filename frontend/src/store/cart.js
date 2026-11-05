@@ -263,7 +263,39 @@ const useCartStore = create(persist(immer((set, get) => ({
             notify.error("Couldn't clear your cart. Check your connection.");
             set({ cart: previousCart });
         }
-    }
+    },
+
+    // Merge Guest and Logged-in users
+    mergeGuestCart: async () => {
+        const items = get().cart;
+        if(items.length === 0){await get().getCartItems(); return;}
+
+        try {
+            const mergeItems = items.map(item => ({ productId: item.product._id, quantity: item.quantity }));
+
+            const res = await fetchWithAuth("/api/cart/merge", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ items: mergeItems })
+            });
+
+            if(!res.ok){
+                notify.error("Couldn't merge your cart.");
+                await get().getCartItems(); // refresh cart from server
+                return;
+            }
+
+            const data = await res.json();
+            set({ cart: data.data.cart });
+
+        } catch (error){
+            console.error("mergeCart failed", error);
+            notify.error("Couldn't merge your cart. Check your connection.");
+            await get().getCartItems(); // refresh cart from server
+
+        }
+
+    },
 
 })), {
     name: "cart-storage",

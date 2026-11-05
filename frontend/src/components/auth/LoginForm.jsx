@@ -22,8 +22,8 @@ export default function LoginForm() {
   const isFormValid =  email.trim() !== "" && password !== "";
   const isSubmitDisabled = !isFormValid || loading;
 
-  const { setUser } = useAuthStore();
-  const { getCartItems } = useCartStore();
+  const setUser = useAuthStore((state) => state.setUser);
+  const mergeGuestCart = useCartStore((state) => state.mergeGuestCart);
 
   const handleLogin = async () => {
     if(!email || !password){
@@ -45,11 +45,9 @@ export default function LoginForm() {
       const data = await res.json();
   
       if(data.success){
-        console.log(data.user);
-        setUser(data.user)
-
-        await getCartItems();
         
+        await mergeGuestCart();
+        setUser(data.user)
         navigate(destination, { replace: true });
     
       }else{

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Check, X, Eye, EyeOff, AlertCircle} from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
+
 import useAuthStore from "../../store/auth.js";
+import useCartStore from "../../store/cart.js";
 
 const getPasswordStrength = (password) => {
   if (!password) return { score: 0, label: "", color: "" };
@@ -49,6 +51,7 @@ export default function SignupForm() {
   const [email, setEmail] = useState("");
 
   const setUser = useAuthStore((state) => state.setUser);
+  const mergeGuestCart = useCartStore((state) => state.mergeGuestCart);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -90,8 +93,13 @@ export default function SignupForm() {
       const data = await res.json();
   
       if(data.success){
+
+        await mergeGuestCart();
+
         setUser(data.user);
+
         navigate(destination, { replace: true });
+
       }else{
         setError(data.message)
       }

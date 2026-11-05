@@ -1,11 +1,8 @@
 import { useNavigate } from "react-router-dom";
-import useAuthStore from "../../store/auth.js"
-
 
 export default function OrderSummary({ subtotal, shipping, tax, total }) {
 
   const navigate = useNavigate();
-  const { isLoggedIn } = useAuthStore();
 
   return (
     <aside className="order-summary">
@@ -36,13 +33,7 @@ export default function OrderSummary({ subtotal, shipping, tax, total }) {
 
         <button 
           className="order-summary__checkout-btn"
-          onClick={() => {
-            if(!isLoggedIn){
-              navigate('/login')
-            }else{
-              navigate('/checkout')
-            }
-          }}
+          onClick={() => {navigate('/checkout')}}
         >
           Proceed to Checkout
         </button>

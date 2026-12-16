@@ -1,40 +1,18 @@
 import User from "../models/user.model.js";
-import { signUpService, signInService } from "../services/auth.service.js";
-
-import jwt from "jsonwebtoken";
-import redis from "../config/redis.js";
+import {
+  signUpService,
+  signInService,
+  refreshSessionService,
+  endSessionService,
+} from "../services/auth.service.js";
 
 import toUserResponse from "../utils/responseHelper.js";
+import { setAuthCookies, clearAuthCookies } from "../utils/authCookies.js";
 
-const setCookies = async (res, accessToken, refreshToken) => {
-
-  res.cookie("accessToken", accessToken, {
-    httpOnly: true, // prevent XSS attacks, cross site scripting attack
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict", // prevent CSRF, cross site request forgery attackj
-    maxAge: 15 * 60 * 1000 // 15 minutes
-  })
-
-  res.cookie("refreshToken", refreshToken, {
-    httpOnly: true, // prevent XSS attacks, cross site scripting attack
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict", // prevent CSRF, cross site request forgery attackj
-    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-  })
-}
-
-// controller handle HHTP request/response of User
+// controller handle HTTP request/response of User
+// req.body has already been checked by signUpSchema / signInSchema.
 export const signUp = async (req, res) => {
-  // Verify
   const userData = req.body;
-  if (!userData.firstName || !userData.lastName || !userData.email || !userData.password) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        message: "Please provide first name, last name, email, and password",
-      });
-  }
 
   try {
     // Checking if user exited
@@ -44,12 +22,12 @@ export const signUp = async (req, res) => {
         .status(400)
         .json({ success: false, message: "User already existed!!" });
     }
-    
-    const { user, accessToken, refreshToken } = await signUpService(userData);
-    setCookies(res, accessToken, refreshToken);
 
-    res.status(201).json({ 
-      success: true, 
+    const { user, accessToken, refreshToken } = await signUpService(userData);
+    setAuthCookies(res, accessToken, refreshToken);
+
+    res.status(201).json({
+      success: true,
       user: toUserResponse(user),
     });
 
@@ -63,25 +41,14 @@ export const signUp = async (req, res) => {
 };
 
 export const signIn = async (req, res) => {
-
-    const userData = req.body;
-    if (!userData.email || !userData.password) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        message: "Please provide email, and password",
-      });
-    }
-
     try{
-        const { user, accessToken, refreshToken } = await signInService(userData);
-        setCookies(res, accessToken, refreshToken);
+        const { user, accessToken, refreshToken } = await signInService(req.body);
+        setAuthCookies(res, accessToken, refreshToken);
         res.status(200).json({
-          success: true, 
+          success: true,
           user: toUserResponse(user)
         });
-        
+
     }catch (error){
       if(error.isOperational){
         // Known, safe error — show the real message
@@ -96,61 +63,38 @@ export const signIn = async (req, res) => {
 
 export const logout = async (req, res) => {
   try {
-    const refreshToken = req.cookies.refreshToken;
-    if(refreshToken){
-      const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET)
-      await redis.del(`refresh_token:${decoded.id}`);
-    }
-
-    res.clearCookie("accessToken");
-    res.clearCookie("refreshToken");
-    res.status(200).json({success: true, message: "Logged out successfully"});
-
+    await endSessionService(req.cookies.refreshToken);
   } catch (error) {
-    if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") {
-      // Token is invalid/expired — still clear cookies and let logout succeed
-      res.clearCookie("accessToken");
-      res.clearCookie("refreshToken");
-      return res.status(200).json({ success: true, message: "Logged out successfully" });
-    }
-
-    console.log(`Error in logging out: ${error.message}`)
-    res.status(500).json({ success: false, message: error.message})
-    
+    // Redis trouble shouldn't stop the browser from being logged out
+    console.error("Error in logging out: ", error.message);
   }
+  clearAuthCookies(res);
+  res.status(200).json({ success: true, message: "Logged out successfully" });
 }
 
 export const refreshToken = async (req, res) => {
+  const presentedToken = req.cookies.refreshToken;
+  if (!presentedToken) {
+    return res.status(401).json({ success: false, message: "No refresh token provided!" });
+  }
+
   try {
-    const refreshToken = req.cookies.refreshToken;
-    if(!refreshToken){
-      return res.status(401).json({success: false, message: "No refresh token provided!"})
-    }
-
-    const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
-    const storedToken = await redis.get(`refresh_token:${decoded.id}`)
-
-    if(storedToken !== refreshToken){
-      return res.status(401).json({success: false, message: "Invalid Refresh Token"})
-    }
-
-    const accessToken = jwt.sign({ id: decoded.id }, process.env.JWT_ACCESS_SECRET, {expiresIn: "15m"});
-
-    res.cookie("accessToken", accessToken, {
-      httpOnly: true, // prevent XSS attacks, cross site scripting attack
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict", // prevent CSRF, cross site request forgery attackj
-      maxAge: 15 * 60 * 1000 // 15 minutes
-    })
-
-    res.status(200).json({success: true, message: "Token refresh successfully"})
+    const { accessToken, refreshToken } = await refreshSessionService(presentedToken);
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(200).json({ success: true, message: "Token refresh successfully" });
 
   } catch (error) {
-    if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") {
+    const isAuthFailure =
+      error.isOperational ||
+      error.name === "JsonWebTokenError" ||
+      error.name === "TokenExpiredError";
+
+    if (isAuthFailure) {
+      clearAuthCookies(res);
       return res.status(401).json({ success: false, message: "Invalid or expired refresh token" });
     }
 
-    console.log("Error in refresh token controller", error.message)
+    console.error("Error in refresh token controller", error.message);
     res.status(500).json({ success: false, message: "Something went wrong. Please try again." });
   }
 }
@@ -158,7 +102,7 @@ export const refreshToken = async (req, res) => {
 export const getMe = async (req, res) => {
   const { user } = req;
   res.status(200).json({
-    success: true, 
+    success: true,
     user: toUserResponse(user)}
   );
 }

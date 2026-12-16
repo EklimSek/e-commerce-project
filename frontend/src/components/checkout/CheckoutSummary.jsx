@@ -3,7 +3,6 @@ import toast from "react-hot-toast";
 
 import useCartStore from "../../store/cart.js";
 import { fetchWithAuth } from "../../utils/fetchWithAuth.js";
-import useAuthStore from "../../store/auth.js";
 import TransactionModal from "./TransactionModal.jsx";
 import { formatRiel } from "../../utils/format.js";
 
@@ -21,7 +20,6 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
   const pollingRef = useRef(null);
 
   const { cart, clearCart } = useCartStore();
-  const user = useAuthStore((state) => state.user);
 
   const resetPayment = () => {
     clearInterval(pollingRef.current);
@@ -59,15 +57,12 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          // Name and email come from the account on the server
           shippingData: {
-            firstName: user.firstName,
-            lastName: user.lastName,
-            email: user.email,
             phoneNum: shippingData.phoneNum,
             address: shippingData.address,
             city: shippingData.city,
           },
-          currency: "USD",
         }),
       });
 

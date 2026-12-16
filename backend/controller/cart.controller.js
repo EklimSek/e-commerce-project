@@ -23,7 +23,7 @@ export const getSessionData = async (req, res) => {
         
     } catch (error) {
         console.log("Error in getting cart products: ", error.message);
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Something went wrong with your cart. Please try again." });
     }
 }
 
@@ -61,7 +61,7 @@ export const addToCart = async (req, res) => {
         
     } catch (error) {
         console.log("Error in add to cart: ", error.message);
-        return res.status(500).json({ success: false, message: error.message });
+        return res.status(500).json({ success: false, message: "Something went wrong with your cart. Please try again." });
     }
 }
 
@@ -99,7 +99,7 @@ export const updateQuantity = async (req, res) => {
 
     } catch (error) {
         console.log("Error in updating quantity: ", error.message)
-        return res.status(500).json({ success: false, message: error.message });
+        return res.status(500).json({ success: false, message: "Something went wrong with your cart. Please try again." });
     }
 }
 
@@ -117,7 +117,7 @@ export const removeFromCart = async (req, res) => {
     } catch (error) {
 
         console.log("Error in removing item: ", error.message)
-        return res.status(500).json({ success: false, message: error.message });
+        return res.status(500).json({ success: false, message: "Something went wrong with your cart. Please try again." });
 
     }
 }
@@ -132,7 +132,7 @@ export const removeAllFromCart = async (req, res) => {
         
     } catch (error) {
         console.log("Error in clearing cart: ", error.message)
-        return res.status(500).json({ success: false, message: error.message });
+        return res.status(500).json({ success: false, message: "Something went wrong with your cart. Please try again." });
     }
 }
 
@@ -176,7 +176,7 @@ export const mergeCart = async (req, res) => {
     }catch(error){
 
         console.log("Error in merging cart: ", error.message);
-        return res.status(500).json({ success: false, message: error.message });
+        return res.status(500).json({ success: false, message: "Something went wrong with your cart. Please try again." });
 
     }
 }

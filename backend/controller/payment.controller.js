@@ -1,6 +1,7 @@
 import { BakongKHQR, khqrData, IndividualInfo } from "bakong-khqr";
 import Order from "../models/order.model.js";
 import axios from "axios";
+import mongoose from "mongoose";
 import { populateCart } from "../utils/cart.utils.js";
 
 const QR_LIFETIME_MS = 2 * 60 * 1000; // 2 min
@@ -30,6 +31,22 @@ const generateKHQR = (amount) => {
   return khqr.generateIndividual(individualInfo);
 };
 
+const toCents = (amount) => Math.round(Number(amount) * 100);
+
+// Returns why a Bakong transaction doesn't match the order, or null if it does.
+const paymentMismatch = (txn, order) => {
+  if (txn.toAccountId && txn.toAccountId !== process.env.BAKONG_ACCOUNT_ID) {
+    return "paid to a different account";
+  }
+  if (String(txn.currency).toUpperCase() !== order.currency) {
+    return `currency ${txn.currency} instead of ${order.currency}`;
+  }
+  if (!Number.isFinite(Number(txn.amount)) || toCents(txn.amount) < toCents(order.totalAmount)) {
+    return `amount ${txn.amount} is less than ${order.totalAmount}`;
+  }
+  return null;
+};
+
 const startPaymentPolling = (orderId, md5) => {
   let attempts = 0;
 
@@ -56,12 +73,25 @@ const startPaymentPolling = (orderId, md5) => {
       );
 
       if (res.data.responseCode === 0) {
-        // payment confirmed
-        order.status = "paid";
+        // Bakong found a transaction for this md5.
         // NOTE: `order` here only has status/qrExpiresAt selected above,
         // so re-fetch the full doc before saving to avoid clobbering fields.
         const fullOrder = await Order.findById(orderId);
         if (!fullOrder) return; // deleted between the check and now
+
+        // Only accept it if it paid the right account, in the right
+        // currency, at least the order total (compared in cents).
+        const txn = res.data.data || {};
+        const problem = paymentMismatch(txn, fullOrder);
+        if (problem) {
+          console.error(`Order ${orderId}: payment rejected, ${problem}`, {
+            amount: txn.amount, currency: txn.currency, toAccountId: txn.toAccountId,
+          });
+          fullOrder.status = "failed";
+          await fullOrder.save();
+          return;
+        }
+
         fullOrder.status = "paid";
         await fullOrder.save();
 
@@ -87,7 +117,14 @@ const startPaymentPolling = (orderId, md5) => {
 
 export const checkout = async (req, res) => {
   const user = req.user;
-  const { shippingData, currency = "USD" } = req.body;
+  // Delivery details were checked by checkoutSchema. Name and email come
+  // from the account, not the browser.
+  const shippingData = {
+    ...req.body.shippingData,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+  };
 
   try {
     const existingOrder = await Order.findOne({
@@ -182,13 +219,17 @@ export const checkout = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error("Payment error:", error.message);
+    res.status(500).json({ success: false, message: "Something went wrong. Please try again." });
   }
 };
 
 export const checkPaymentStatus = async (req, res) => {
   try {
     const { orderId } = req.params;
+    if (!mongoose.isValidObjectId(orderId)) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
     const order = await Order.findById(orderId);
 
     if (!order) {
@@ -206,13 +247,17 @@ export const checkPaymentStatus = async (req, res) => {
       status: order.status, // "pending" | "paid" | "failed"
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error("Payment error:", error.message);
+    res.status(500).json({ success: false, message: "Something went wrong. Please try again." });
   }
 };
 
 export const cancelPayment = async (req, res) => {
   try {
     const { orderId } = req.params;
+    if (!mongoose.isValidObjectId(orderId)) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
     const order = await Order.findById(orderId);
 
     if (!order) {
@@ -235,6 +280,7 @@ export const cancelPayment = async (req, res) => {
 
     res.status(200).json({ success: true, message: "Order cancelled" });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error("Payment error:", error.message);
+    res.status(500).json({ success: false, message: "Something went wrong. Please try again." });
   }
 };

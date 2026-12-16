@@ -3,53 +3,76 @@ import User from "../models/user.model.js";
 import mongoose from "mongoose";
 import redis from "../config/redis.js";
 import cloudinary from "../config/cloudinary.js";
+import { CATEGORIES } from "../validators/product.schema.js";
+import { productCacheKey, invalidateProductCache, PRODUCT_CACHE_TTL } from "../utils/productCache.js";
 
 
 // controller handle HTTP request/response
 // services handle the actual business logic
 
+// Query values arrive as strings, or as arrays when a key is repeated
+// (?search=a&search=b); only plain strings are accepted.
+const queryString = (value) => (typeof value === "string" ? value.trim() : "");
+
+const clampInt = (value, fallback, min, max) => {
+  const n = parseInt(value, 10);
+  if (Number.isNaN(n)) return fallback;
+  return Math.min(Math.max(n, min), max);
+};
+
+// Treat search text literally, so "." or "(" can't act as regex syntax
+// (or build a slow, catastrophic regex).
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const SORTS = {
+  "newest":     { createdAt: -1 },
+  "oldest":     { createdAt: 1 },
+  "price-asc":  { price: 1 },
+  "price-desc": { price: -1 },
+};
+
+export const MAX_PAGE_SIZE = 50;
+
 export const getProducts = async (req, res) => {
   try {
-    // Pagination
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 9;
+    // Pagination: capped, so ?limit=1000000 can't dump the whole collection
+    const page = clampInt(req.query.page, 1, 1, 1000);
+    const limit = clampInt(req.query.limit, 9, 1, MAX_PAGE_SIZE);
     const skip = (page - 1) * limit;
 
-    //Filter
-    const category = req.query.category || "";
-    const search = req.query.search || "";
-    const sortBy = req.query.sortBy || "";
-    const exclude = req.query.exclude || "";
+    // Filters
+    const category = queryString(req.query.category);
+    const search = queryString(req.query.search).slice(0, 100);
+    const sortBy = SORTS[queryString(req.query.sortBy)] ? queryString(req.query.sortBy) : "";
+    const exclude = queryString(req.query.exclude);
 
-    // Empty Object
-    const sortObject = {};
-    const filter = {};
-
-    // Exclude
-    if (exclude) {
-      const ids = exclude.split(",").filter(id => mongoose.Types.ObjectId.isValid(id));
-      if (ids.length > 0) {
-        filter._id = { $nin: ids.map(id => new mongoose.Types.ObjectId(id)) };
-      }
+    if (category && !CATEGORIES.includes(category)) {
+      return res.status(400).json({ success: false, message: "Unknown category" });
     }
 
-    // Filtering and Exclude
+    const filter = {};
+    const excludeIds = exclude
+      ? exclude.split(",").filter((id) => mongoose.isValidObjectId(id)).slice(0, 50)
+      : [];
+    if (excludeIds.length > 0) {
+      filter._id = { $nin: excludeIds.map((id) => new mongoose.Types.ObjectId(id)) };
+    }
     if (category) filter.category = category;
+    if (search) filter.name = { $regex: escapeRegex(search), $options: "i" };
 
-    // Partial Search Match
-    if (search) filter.name = { $regex: search, $options: "i" };
+    const sortObject = SORTS[sortBy] || {};
 
-    // Sort
-    if (sortBy === "newest") sortObject.createdAt = -1;
-    else if (sortBy === "oldest") sortObject.createdAt = 1;
-    else if (sortBy === "price-asc") sortObject.price = 1;
-    else if (sortBy === "price-desc") sortObject.price = -1;
+    // Only cache requests whose key comes from a small fixed set (page,
+    // limit, category, sort). Free-text search and exclude lists are
+    // skipped, so nobody can fill Redis with one-off junk keys.
+    const cacheable = !search && excludeIds.length === 0;
+    const cacheKey = cacheable
+      ? await productCacheKey("list", page, limit, category, sortBy)
+      : null;
 
-
-    const cacheKey = `product:${page}:${limit}:${category}:${search}:${sortBy}:${exclude}`;
-    const cached = await redis.get(cacheKey);
-    if(cached){
-      return res.status(200).json(JSON.parse(cached))
+    if (cacheKey) {
+      const cached = await redis.get(cacheKey);
+      if (cached) return res.status(200).json(JSON.parse(cached));
     }
 
     const products = await Product.find(filter)
@@ -69,14 +92,15 @@ export const getProducts = async (req, res) => {
       },
     }
     // Store in redis for future access
-    if(products.length > 0){
-      await redis.set(cacheKey, JSON.stringify(responseData), "EX", 3600) // 1 hour
+    if (cacheKey && products.length > 0) {
+      await redis.set(cacheKey, JSON.stringify(responseData), "EX", PRODUCT_CACHE_TTL);
     }
 
     res.status(200).json(responseData);
 
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error("Error in getting products:", error.message);
+    res.status(500).json({ success: false, message: "Server error while loading products" });
   }
 };
 
@@ -92,7 +116,7 @@ export const getProductbyId = async (req, res) => {
 
   try{
     // Check cached first
-    const cacheKey = `product:${id}`;
+    const cacheKey = await productCacheKey("item", id);
     const cached = await redis.get(cacheKey);
     if(cached){
       return res.status(200).json(JSON.parse(cached)) // { success: true, data: products}
@@ -106,7 +130,7 @@ export const getProductbyId = async (req, res) => {
     // The response data store in redis
     const responseData = {success: true, data: products}
     // Store in cached for future access
-    await redis.set(cacheKey, JSON.stringify(responseData), "EX", 3600) // 1 hour
+    await redis.set(cacheKey, JSON.stringify(responseData), "EX", PRODUCT_CACHE_TTL);
 
     res.status(200).json(responseData);
     // { success: true, data: products};
@@ -119,20 +143,9 @@ export const getProductbyId = async (req, res) => {
 }
 
 export const createProduct = async (req, res) => {
-  const product = req.body; // user will send this data
-  if (
-    !product.name ||
-    !product.price ||
-    !product.image ||
-    !product.category ||
-    product.price < 0
-  ) {
-    return res.status(400).json({
-      success: false,
-      message:
-        "Please provide a valid name, price, image, and category for the product",
-    });
-  }
+  // Already checked by createProductSchema: only name, price, image and
+  // category are present, with valid values.
+  const product = req.body;
 
   try {
     const cloudinaryResponse = await cloudinary.uploader.upload(product.image, {folder: "products"});
@@ -146,8 +159,7 @@ export const createProduct = async (req, res) => {
     await newProduct.save(); //save the product to mongodb
 
     // clear all product caches since list changed
-    const keys = await redis.keys("product:*"); // Search for every keys that start with product:
-    if (keys.length > 0) await redis.del(...keys);
+    await invalidateProductCache();
 
     res.status(201).json({ success: true, data: newProduct });
   } catch (error) {
@@ -191,8 +203,7 @@ export const deleteProduct = async (req, res) => {
     );
 
     // clear all product caches since list changed
-    const keys = await redis.keys("product:*"); // Search for every keys that start with product:
-    if (keys.length > 0) await redis.del(...keys);
+    await invalidateProductCache();
 
     res.status(200).json({ success: true, message: "Product deleted successfully" });
   } catch (error) {
@@ -232,7 +243,7 @@ export const updateProduct = async (req, res) => {
       const cloudinaryResponse = await cloudinary.uploader.upload(product.image, {folder: "products"});
 
       updateData = {
-          ...req.body,
+          ...product,
           image: cloudinaryResponse.secure_url,
           imagePublicId: cloudinaryResponse.public_id
       };
@@ -240,11 +251,11 @@ export const updateProduct = async (req, res) => {
 
     const updatedProduct = await Product.findByIdAndUpdate(id, updateData, {
       new: true,
+      runValidators: true,
     }); // find product and update in mongo
 
     // clear all product caches since list changed
-    const keys = await redis.keys("product:*"); // Search for every keys that start with product:
-    if (keys.length > 0) await redis.del(...keys);
+    await invalidateProductCache();
 
     res.status(200).json({ success: true, data: updatedProduct });
   } catch (error) {

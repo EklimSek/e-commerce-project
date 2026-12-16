@@ -34,7 +34,7 @@ export default function SearchOverlay() {
 
     const fetchPreview = async () => {
       setLoading(true);
-      const res = await fetch(`/api/products?limit=3&search=${debounceValue}`);
+      const res = await fetch(`/api/products?limit=3&search=${encodeURIComponent(debounceValue)}`);
       const data = await res.json();
       setPreviewProducts(data.data);
       setPreviewTotal(data.pagination.totalProduct);
@@ -48,7 +48,7 @@ export default function SearchOverlay() {
 
   const handleSeeAll = () => {
     closeModal();
-    navigate(`/shop?page=1&search=${searchValue}`); // WHy not debounce value here ?
+    navigate(`/shop?page=1&search=${encodeURIComponent(searchValue)}`); // WHy not debounce value here ?
   };
 
   return (

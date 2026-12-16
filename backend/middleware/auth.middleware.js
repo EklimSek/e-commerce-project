@@ -23,12 +23,16 @@ export const protect = async (req, res, next) => {
             if(error.name === "TokenExpiredError"){
                 return res.status(401).json({success: false, message: "Unauthorized - Access token expired"})
             }
-            throw new Error
+            // Bad signature, malformed token, etc.
+            if(error.name === "JsonWebTokenError" || error.name === "NotBeforeError"){
+                return res.status(401).json({success: false, message: "Unauthorized - Invalid access token"})
+            }
+            throw error // a real failure (e.g. database down), handled below
         }
 
     } catch (error) {
         console.log("Error in protect middleware: ", error.message)
-        return res.status(500).json({success: false, message: error.message})
+        return res.status(500).json({success: false, message: "Server error"})
     }
 } 
 

@@ -18,7 +18,11 @@ const useProductStore = create((set) => ({
         try{
             set({loading: true}) 
     
-            const url = `/api/products?page=${pageNum}&limit=${limit}${category ? `&category=${category}` : ""}${sortBy ? `&sortBy=${sortBy}` : ""}${search ? `&search=${search}` : ""}`;
+            const params = new URLSearchParams({ page: pageNum, limit });
+            if (category) params.set("category", category);
+            if (sortBy) params.set("sortBy", sortBy);
+            if (search) params.set("search", search);
+            const url = `/api/products?${params}`;
     
             const res = await fetch(url);
             if(!res.ok) throw new Error("Failed to fetch products");
@@ -41,7 +45,10 @@ const useProductStore = create((set) => ({
         try{
             set({loading: true})
             set({recommendedProducts: []})
-            const url = `/api/products?${category ? `&category=${category}` : ""}&${exclude.length > 0 ? `&exclude=${exclude.toString()}` : ""}&limit=4`
+            const params = new URLSearchParams({ limit: 4 });
+            if (category) params.set("category", category);
+            if (exclude.length > 0) params.set("exclude", exclude.join(","));
+            const url = `/api/products?${params}`;
             const res = await fetch(url)
             if(!res.ok) throw new Error("Failed to fetch recommended products")
             const data = await res.json();

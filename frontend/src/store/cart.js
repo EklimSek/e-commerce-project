@@ -48,6 +48,14 @@ const useCartStore = create(persist(immer((set, get) => ({
 
     addToCart: async (product, quantity = 1) => {
         const previousCart = get().cart;
+
+        // Same limit the server enforces: at most 10 of each product
+        const inCart = previousCart.find(item => item.product._id === product._id)?.quantity ?? 0;
+        if (inCart + quantity > 10) {
+            notify.error("You can add up to 10 of each item.");
+            return;
+        }
+
         const version = nextVersion(product._id);
 
         set((state) => {

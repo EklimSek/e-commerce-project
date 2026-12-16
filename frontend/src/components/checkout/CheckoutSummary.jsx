@@ -127,7 +127,9 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
     return () => clearInterval(pollingRef.current);
   }, [orderId, paymentStatus, clearCart]);
 
-  const handleCancel = async () => {
+  // Deletes the pending order on the server. Paid orders can't be
+  // cancelled (the server refuses), so this is safe to call late.
+  const cancelOrder = async () => {
     if (!orderId) return;
     try {
       const res = await fetchWithAuth(`/api/payment/cancel/${orderId}`, {
@@ -135,20 +137,38 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.message);
-      
     } catch (err) {
       // order may already be gone (expired/paid mid-click) — not fatal either way
       console.error("Cancel error:", err.message);
-    } finally {
-      resetPayment();
     }
   };
 
-  const handleExpire = () => {
-    // fired by the modal's own countdown, ahead of the next poll tick or
-    // the backend's timeout — cancel immediately so the order doesn't
-    // linger as "pending" server-side any longer than it has to
-    handleCancel();
+  const handleCancel = async () => {
+    await cancelOrder();
+    resetPayment();
+  };
+
+  const handleExpire = async () => {
+    // Fired by the modal's countdown. Stop polling and check one last
+    // time, in case the payment landed in the final seconds.
+    clearInterval(pollingRef.current);
+    try {
+      const res = await fetchWithAuth(`/api/payment/status/${orderId}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.status === "paid") {
+          setPaymentStatus("paid");
+          clearCart();
+          return;
+        }
+      }
+    } catch (err) {
+      console.error("Final status check failed:", err.message);
+    }
+
+    // Show the "expired" state; the modal's Close button resets the form
+    setPaymentStatus("expired");
+    cancelOrder();
   };
 
   const handleModalClose = () => {

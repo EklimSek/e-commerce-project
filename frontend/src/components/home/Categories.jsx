@@ -19,7 +19,7 @@ export default function Categories() {
             <Link
               key={cat.value}
               className="categories__item"
-              to={`/shop?page=1&category=${cat.value}`}
+              to={`/shop?page=1&category=${encodeURIComponent(cat.value)}`}
             >
               <span className="categories__name">{cat.name}</span>
               <span className="categories__use">{cat.use}</span>

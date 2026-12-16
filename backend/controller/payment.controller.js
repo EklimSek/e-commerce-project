@@ -1,8 +1,9 @@
 import { BakongKHQR, khqrData, IndividualInfo } from "bakong-khqr";
 import Order from "../models/order.model.js";
 import axios from "axios";
+import { populateCart } from "../utils/cart.utils.js";
 
-const QR_LIFETIME_MS = 2 * 60 * 1000; // 5 min
+const QR_LIFETIME_MS = 2 * 60 * 1000; // 2 min
 const POLL_INTERVAL_MS = 10000;
 const MAX_POLL_ATTEMPTS = 15; // 15 × 10s = 150s — safety ceiling slightly past the 2 min QR expiry
 
@@ -110,11 +111,13 @@ export const checkout = async (req, res) => {
       await Order.findByIdAndDelete(existingOrder._id);
     }
 
+    // Drops products deleted since they were added, so the total below
+    // never reads the price of a null product
+    await populateCart(user);
+
     if (user.cartItems.length === 0) {
       return res.status(400).json({ success: false, message: "Cart is empty" });
     }
-
-    await user.populate("cartItems.product");
 
     const totalAmount = user.cartItems.reduce((sum, item) => {
       return sum + item.product.price * item.quantity;

@@ -1,4 +1,5 @@
 import Product from "../models/product.model.js";
+import User from "../models/user.model.js";
 import mongoose from "mongoose";
 import redis from "../config/redis.js";
 import cloudinary from "../config/cloudinary.js";
@@ -182,6 +183,12 @@ export const deleteProduct = async (req, res) => {
     }
 
     await Product.findByIdAndDelete(id);
+
+    // Take the product out of every cart so no cart points at nothing
+    await User.updateMany(
+      { "cartItems.product": id },
+      { $pull: { cartItems: { product: id } } },
+    );
 
     // clear all product caches since list changed
     const keys = await redis.keys("product:*"); // Search for every keys that start with product:

@@ -1,0 +1,57 @@
+/* ============================================================
+   status-page.css  →  src/styles/pages/status-page.css
+   Covers: NotFoundPage, product page "not found" and "error"
+   Depends on: base/variables.css, components/button.css
+   ============================================================ */
+
+.status-page {
+  max-width:      var(--container-sm);
+  margin-inline:  auto;
+  padding:        var(--space-20) var(--space-5);
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+  text-align:     center;
+  gap:            var(--space-4);
+}
+
+.status-page__code {
+  font-size:      var(--text-4xl);
+  font-weight:    var(--weight-bold);
+  line-height:    1;
+  color:          var(--color-secondary);
+}
+
+.status-page__title {
+  font-size:   var(--text-xl);
+  font-weight: var(--weight-semibold);
+  color:       var(--color-text);
+}
+
+.status-page__message {
+  max-width:  42ch;
+  font-size:  var(--text-base);
+  color:      var(--color-text-muted);
+}
+
+.status-page__actions {
+  display:         flex;
+  flex-wrap:       wrap;
+  justify-content: center;
+  gap:             var(--space-3);
+  margin-top:      var(--space-4);
+}
+
+@media (max-width: 580px) {
+  .status-page {
+    padding-block: var(--space-16);
+  }
+
+  .status-page__code {
+    font-size: var(--text-3xl);
+  }
+
+  .status-page__title {
+    font-size: var(--text-lg);
+  }
+}

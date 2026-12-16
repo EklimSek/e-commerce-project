@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { formatRiel } from "../../utils/format.js";
 
 export default function OrderSummary({ subtotal, shipping, tax, total }) {
 
@@ -7,7 +8,7 @@ export default function OrderSummary({ subtotal, shipping, tax, total }) {
   return (
     <aside className="order-summary">
       <div className="order-summary__card">
-        <h2 className="order-summary__heading">Order Summary</h2>
+        <h2 className="order-summary__heading">Order summary</h2>
 
         <div className="order-summary__rows">
           <div className="order-summary__row">
@@ -21,13 +22,16 @@ export default function OrderSummary({ subtotal, shipping, tax, total }) {
             </span>
           </div>
           <div className="order-summary__row">
-            <span>Estimated Tax</span>
+            <span>Tax</span>
             <span>${tax.toFixed(2)}</span>
           </div>
 
           <div className="order-summary__total-row">
             <span>Total</span>
-            <span>${total.toFixed(2)}</span>
+            <span className="order-summary__total-amount">
+              ${total.toFixed(2)}
+              <span className="order-summary__riel">{formatRiel(total)}</span>
+            </span>
           </div>
         </div>
 
@@ -35,11 +39,11 @@ export default function OrderSummary({ subtotal, shipping, tax, total }) {
           className="order-summary__checkout-btn"
           onClick={() => {navigate('/checkout')}}
         >
-          Proceed to Checkout
+          Check out
         </button>
 
         <p className="order-summary__secure-note">
-          Secure checkout powered by Stripe.
+          You'll pay by scanning KHQR with your bank app.
         </p>
       </div>
     </aside>

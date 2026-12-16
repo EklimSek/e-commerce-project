@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import useModalStore from "../../store/modal.js";
 import useCartStore from "../../store/cart.js";
 import CartItem from "./CartItem.jsx";
+import { formatUSD, formatRiel } from "../../utils/format.js";
 
 export default function CartSidebar() {
 
@@ -10,6 +11,7 @@ export default function CartSidebar() {
   const { cart, getTotal } = useCartStore();
   // cart = [{product: {_id, image, category, name, price}, quantity }, {....}]
   const total = getTotal();
+  const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const navigate = useNavigate();
 
   return (
@@ -32,7 +34,7 @@ export default function CartSidebar() {
         {/* ── Header ── */}
         <div className="cart-modal__header">
           <h2 className="cart-modal__title">Your Bag</h2>
-          <span className="cart-modal__count">{cart.length} Items</span>
+          <span className="cart-modal__count">{itemCount} {itemCount === 1 ? "item" : "items"}</span>
         </div>
 
         {/* ── Items ── */}
@@ -60,7 +62,10 @@ export default function CartSidebar() {
           <div className="cart-modal__footer">
             <div className="cart-modal__total-row">
               <span className="cart-modal__total-label">Total</span>
-              <span className="cart-modal__total-value">${parseFloat(total).toFixed(2)}</span>
+              <span className="cart-modal__total-value">
+                {formatUSD(total)}
+                <span className="cart-modal__total-riel">{formatRiel(total)}</span>
+              </span>
             </div>
             <button
               className="cart-modal__view-btn"

@@ -1,6 +1,8 @@
 /* ============================================================
    variables.css — Design Token Definitions
-   Brand: Cosmetics Glow
+   Brand: LoukBeauty
+   Leaf green for actions, lotus pink for prices only,
+   white pages with petal-pink sections, ink for text.
    ============================================================ */
 
 :root {
@@ -9,45 +11,48 @@
      COLOR PALETTE
   ---------------------------------------------------------- */
 
-  /* Primary — Soft Cream */
-  --color-primary:        #F5F2ED;
-  --color-primary-light:  #FAF8F5;
-  --color-primary-dark:   #EAE5DC;
+  /* Primary — Petal (tinted sections) on White (pages) */
+  --color-primary:        #FDF1F3;
+  --color-primary-light:  #FFFFFF;
+  --color-primary-dark:   #F7E3E8;
 
-  /* Secondary — Sage Green */
-  --color-secondary:      #8A9A8E;
-  --color-secondary-light:#A8B8AC;
-  --color-secondary-dark: #5E7262;
+  /* Secondary — Leaf green (buttons, links, header actions) */
+  --color-secondary:      #1F4D3A;
+  --color-secondary-light:#DCE9E2;
+  --color-secondary-dark: #163A2B;
 
-  /* Tertiary — Dusty Rose */
-  --color-tertiary:       #D4B2A7;
-  --color-tertiary-light: #E5CEC8;
-  --color-tertiary-dark:  #B8897B;
+  /* Tertiary — Lotus pink (price tags only) */
+  --color-tertiary:       #F2B8C6;
+  --color-tertiary-light: #F9DCE3;
+  --color-tertiary-dark:  #A3273F;
 
-  /* Neutral — Near Black */
-  --color-neutral:        #2D2D2D;
-  --color-neutral-mid:    #6B6B6B;
-  --color-neutral-light:  #AFAFAF;
-  --color-neutral-subtle: #E8E8E8;
+  /* Neutral — Ink */
+  --color-neutral:        #1E1A1B;
+  --color-neutral-mid:    #5C5557;
+  --color-neutral-light:  #8A7F82;
+  --color-neutral-subtle: #EADDE0;
 
   /* Semantic aliases */
-  --color-bg:             var(--color-primary);
-  --color-bg-surface:     var(--color-primary-light);
+  --color-bg:             var(--color-primary-light);
+  --color-bg-surface:     var(--color-primary);
   --color-text:           var(--color-neutral);
   --color-text-muted:     var(--color-neutral-mid);
   --color-accent:         var(--color-secondary);
   --color-accent-warm:    var(--color-tertiary);
+  --color-price-tag:      var(--color-tertiary);
+  --color-danger:         #A3273F;
   --color-border:         var(--color-neutral-subtle);
-  --color-divider:        var(--color-secondary-dark);
+  --color-divider:        var(--color-neutral-subtle);
 
 
   /* ----------------------------------------------------------
      TYPOGRAPHY
   ---------------------------------------------------------- */
 
-  --font-display:   'Playfair Display', Georgia, serif;
-  --font-body:      'Inter', system-ui, -apple-system, sans-serif;
-  --font-label:     'Inter', system-ui, -apple-system, sans-serif;
+  /* One family for Latin and Khmer */
+  --font-display:   'Kantumruy Pro', system-ui, -apple-system, sans-serif;
+  --font-body:      'Kantumruy Pro', system-ui, -apple-system, sans-serif;
+  --font-label:     'Kantumruy Pro', system-ui, -apple-system, sans-serif;
 
   /* Scale (Major Third — 1.25 ratio) */
   --text-xs:    0.8rem;   /* 10px  */
@@ -73,10 +78,10 @@
   --leading-loose:    1.8;
 
   /* Letter spacing */
-  --tracking-tight:   -0.02em;
+  --tracking-tight:   -0.03em;
   --tracking-normal:   0em;
-  --tracking-wide:     0.05em;
-  --tracking-wider:    0.1em;
+  --tracking-wide:     0.01em;
+  --tracking-wider:    0.02em;
 
 
   /* ----------------------------------------------------------
@@ -101,10 +106,10 @@
      BORDER & RADIUS
   ---------------------------------------------------------- */
 
-  --radius-sm:    4px;
-  --radius-md:    8px;
-  --radius-lg:    12px;
-  --radius-xl:    16px;
+  --radius-sm:    6px;
+  --radius-md:    10px;
+  --radius-lg:    18px;
+  --radius-xl:    24px;
   --radius-full:  9999px;
 
   --border-width:       1px;
@@ -115,9 +120,9 @@
      SHADOW
   ---------------------------------------------------------- */
 
-  --shadow-sm:  0 1px 3px rgba(45, 45, 45, 0.08);
-  --shadow-md:  0 4px 12px rgba(45, 45, 45, 0.10);
-  --shadow-lg:  0 8px 24px rgba(45, 45, 45, 0.12);
+  --shadow-sm:  0 1px 3px rgba(30, 26, 27, 0.08);
+  --shadow-md:  0 4px 12px rgba(30, 26, 27, 0.10);
+  --shadow-lg:  0 8px 24px rgba(30, 26, 27, 0.12);
 
 
   /* ----------------------------------------------------------

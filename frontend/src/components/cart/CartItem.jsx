@@ -1,5 +1,6 @@
 import { Trash2, Minus, Plus } from "lucide-react";
 import useCartStore from "../../store/cart.js";
+import { categoryLabel } from "../../utils/format.js";
 
 export default function CartItem({ item }) {
 
@@ -24,7 +25,7 @@ export default function CartItem({ item }) {
         <div className="cart-item__top">
           <div className="cart-item__info">
             <h3 className="cart-item__name">{name}</h3>
-            <p className="cart-item__meta">150 ml | Brightening & Protective</p>
+            <p className="cart-item__meta">{categoryLabel(category)}</p>
           </div>
           <button 
             className="cart-item__remove" 

@@ -139,7 +139,7 @@
   font-size:      10px;
   font-weight:    var(--weight-semibold);
   letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
+  text-transform: none;
   color:          var(--color-text-muted);
 }
 
@@ -292,7 +292,7 @@
 
 @media (max-width: 768px) {
   .checkout-summary__card {
-    padding:  var(--space-2);
+    padding:  var(--space-5);
     position: static;
   }
 }
@@ -374,45 +374,6 @@
 }
 
 /* Promo code */
-.checkout-summary__promo {
-  display:        flex;
-  flex-direction: column;
-  gap:            var(--space-2);
-  padding-top:    var(--space-6);
-  border-top:     var(--border-width) solid var(--color-border);
-}
-
-.checkout-summary__promo-row {
-  display: flex;
-  gap:     var(--space-2);
-}
-
-.checkout-summary__promo-input {
-  flex: 1;
-  padding: var(--space-3) var(--space-4) !important;
-  font-size: var(--text-sm) !important;
-}
-
-.checkout-summary__promo-btn {
-  padding:          var(--space-2) var(--space-6);
-  background-color: var(--color-neutral);
-  color:            #ffffff;
-  border:           none;
-  border-radius:    var(--radius-md);
-  font-family:      var(--font-label);
-  font-size:        11px;
-  font-weight:      var(--weight-semibold);
-  letter-spacing:   var(--tracking-wide);
-  text-transform:   uppercase;
-  cursor:           pointer;
-  transition:       opacity var(--transition-base);
-  white-space:      nowrap;
-}
-
-.checkout-summary__promo-btn:hover {
-  opacity: 0.9;
-}
-
 /* Totals */
 .checkout-summary__totals {
   display:        flex;
@@ -451,15 +412,16 @@
   justify-content:  center;
   gap:              var(--space-3);
   padding:          var(--space-5) 0;
-  background-color: #2d2d2d;
+  min-height:       52px;
+  background-color: var(--color-secondary);
   color:            #ffffff;
   border:           none;
-  border-radius:    var(--radius-md);
+  border-radius:    var(--radius-full);
   font-family:      var(--font-label);
-  font-size:        var(--text-sm);
+  font-size:        var(--text-base);
   font-weight:      var(--weight-semibold);
-  letter-spacing:   0.2em;
-  text-transform:   uppercase;
+  letter-spacing:   0;
+  text-transform:   none;
   cursor:           pointer;
   transition:       background-color var(--transition-base),
                     transform        var(--duration-fast) var(--easing-default);
@@ -499,4 +461,23 @@
   .payment-option{
     padding: var(--space-4);
   }
+}
+
+/* Total in riel under the dollar amount */
+.checkout-summary__grand-amount {
+  display:        flex;
+  flex-direction: column;
+  align-items:    flex-end;
+  font-weight:    var(--weight-bold);
+}
+
+.checkout-summary__riel {
+  font-size:   var(--text-sm);
+  font-weight: var(--weight-regular);
+  color:       var(--color-text-muted);
+}
+
+.checkout-summary__error {
+  color:         var(--color-danger);
+  margin-bottom: var(--space-4);
 }

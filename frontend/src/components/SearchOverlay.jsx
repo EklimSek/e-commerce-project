@@ -89,7 +89,7 @@ export default function SearchOverlay() {
           <div className="search-overlay__results-list">
             {previewProducts.map((product) => (
               <div
-                state={product}
+                state={{ product }}
                 key={product._id}
                 className="search-result-card"
                 onClick={() => {

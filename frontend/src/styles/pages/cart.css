@@ -86,12 +86,11 @@
 .cart-item {
   display:          flex;
   gap:              var(--space-4);   /* stack-sm */
-  padding-block:          var(--space-4);   /* stack-sm */
+  padding:          var(--space-4);
   background-color: var(--color-bg-surface);  /* surface-container-low */
   border-radius:    var(--radius-lg);
  /* cart-shadow */
   transition:       transform var(--transition-base);
-  margin-right: var(--space-4);
 }
 
 .cart-item:hover {
@@ -152,7 +151,7 @@
 }
 
 .cart-item__remove:hover {
-  color: #BA1A1A;   /* error color from source */
+  color: var(--color-danger);
 }
 
 /* Bottom row */
@@ -266,11 +265,12 @@
 
 .order-summary__checkout-btn {
   width:            100%;
-  background-color: #303030;
+  min-height:       52px;
+  background-color: var(--color-secondary);
   color:            #ffffff;
   padding:          var(--space-4) 0;
   border:           none;
-  border-radius:    var(--radius-md);
+  border-radius:    var(--radius-full);
   font-family:      var(--font-body);
   font-size:        var(--text-base);
   font-weight:      var(--weight-bold);
@@ -347,4 +347,17 @@
   .order-summary__card{
     padding: var(--space-5);
   }
+}
+
+/* Total in riel under the dollar amount */
+.order-summary__total-amount {
+  display:        flex;
+  flex-direction: column;
+  align-items:    flex-end;
+}
+
+.order-summary__riel {
+  font-size:   var(--text-sm);
+  font-weight: var(--weight-regular);
+  color:       var(--color-text-muted);
 }

@@ -119,7 +119,7 @@ label,
 .label-sm {
   font-size:      var(--text-xs);
   letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 

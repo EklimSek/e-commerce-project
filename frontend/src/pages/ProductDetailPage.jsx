@@ -10,31 +10,40 @@ import useRecommendedProducts from '../utils/useRecommendedProducts.js';
 
 export default function ProductDetailPage() {
 
-  const state = useLocation();
-  const [loading, setLoading] = useState(false);
-  const [product, setProduct] = useState(state?.product || null);
+  const location = useLocation();
+  const { id } = useParams();
+  const passedProduct = location.state?.product;
+  const [fetchedProduct, setFetchedProduct] = useState(null);
+
+  // A product card passes the product along, so it shows straight away.
+  // Otherwise (a shared link, a refresh) it's fetched by id.
+  const product =
+    passedProduct?._id === id ? passedProduct
+    : fetchedProduct?._id === id ? fetchedProduct
+    : null;
 
   const recommendedProducts = useRecommendedProducts();
 
-  const { id } = useParams();
-
   useEffect(() => {
+    if (passedProduct?._id === id) return;
 
-    if(state?.product) return;
-
+    let cancelled = false;
     const fetchProductById = async () => {
-
-      setLoading(true);
-      const res = await fetch(`/api/products/${id}`)
-      const data = await res.json();
-      setProduct(data.data);
-      setLoading(false);
-
-    } 
+      try {
+        const res = await fetch(`/api/products/${id}`);
+        if (!res.ok) throw new Error("Failed to fetch product");
+        const data = await res.json();
+        if (!cancelled) setFetchedProduct(data.data);
+      } catch (error) {
+        console.error(error);
+      }
+    };
 
     fetchProductById();
-
-  }, [id])
+    return () => {
+      cancelled = true;
+    };
+  }, [id, passedProduct]);
 
   if (!product) return null;
 
@@ -49,6 +58,7 @@ export default function ProductDetailPage() {
           images={product.image} 
         />
         <ProductInfo 
+          key={product._id}
           product={product} 
         />
       </div>

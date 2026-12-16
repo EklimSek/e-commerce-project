@@ -1,4 +1,4 @@
-# Lumina Skincare — Full-Stack E-Commerce Platform
+# LoukBeauty — Full-Stack E-Commerce Platform
 
 A full-stack e-commerce web app for a skincare brand, built from scratch with a React/Vite frontend and a Node.js/Express/MongoDB backend. Features real JWT authentication, Redis-backed caching and refresh tokens, Cloudinary image uploads, and Cambodia-native QR payments via Bakong KHQR.
 

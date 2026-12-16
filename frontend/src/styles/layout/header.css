@@ -1,102 +1,69 @@
 /* ============================================================
    header.css  →  src/styles/layout/header.css
-   Depends on: base/variables.css, base/typography.css
+   One row: logo, shop links, search / account / cart.
    ============================================================ */
-
-/* ----------------------------------------------------------
-   Shell — sticky, frosted glass exactly like the source
----------------------------------------------------------- */
 
 .header {
   width:            100%;
   position:         sticky;
   top:              0;
   z-index:          50;
-  background-color: var(--color-primary-light); /* --color-bg at 90% */
-  backdrop-filter:  blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-
-  transition:       box-shadow var(--transition-base);
-}
-
-/* JS can add .header--scrolled for the shadow */
-.header--scrolled {
-  box-shadow: var(--shadow-sm);
+  background-color: var(--color-primary-light);
+  border-bottom:    1px solid var(--color-border);
 }
 
 .header__inner {
-  display:         flex;
-  align-items:     center;
-  max-width:       var(--container-xl);
-  margin-inline:   auto;
-  padding-inline:  var(--space-16);   /* 64px — matches margin-desktop */
-  padding-block:   var(--space-8);    /* 32px — matches py-stack-md */
-
-}
-
-/* All three sections equal width */
-.about__us-wrap,
-.header__icon-menu,
-.header__actions {
-  flex: 1;
-}
-
-/* ----------------------------------------------------------
-   About
----------------------------------------------------------- */
-
-.about__us-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
+  display:        flex;
+  align-items:    center;
+  gap:            var(--space-8);
+  max-width:      var(--container-xl);
+  margin-inline:  auto;
+  padding-inline: var(--space-8);
+  padding-block:  var(--space-3);
 }
 
 /* ----------------------------------------------------------
    Logo
 ---------------------------------------------------------- */
 
-.header__logo-wrap {
-  display:     flex;
-  align-items: center;
-  justify-content: center;
-  flex:            0 0 auto;
-}
-
 .header__logo {
   font-family:     var(--font-display);
-  font-size:       1.7rem;               /* source: text-[28px] */
+  font-size:       1.5rem;
   font-weight:     var(--weight-bold);
-  letter-spacing:  var(--tracking-tight);
+  letter-spacing:  -0.03em;
   color:           var(--color-neutral);
   text-decoration: none;
   line-height:     1;
-  text-transform:  uppercase;
-  transition:      opacity var(--transition-base);
+  white-space:     nowrap;
 }
 
 .header__logo:hover {
-  opacity: 0.75;
+  color: var(--color-secondary);
 }
 
+/* ----------------------------------------------------------
+   Shop links
+---------------------------------------------------------- */
 
-.btn-about-us {
-  font-family:     var(--font-label);
-  font-size:       var(--text-sm);    /* label-caps = 12px */
-  font-weight:     var(--weight-semibold);
-  letter-spacing:  var(--tracking-wider);  /* 0.1em */
-  text-transform:  uppercase;
-  color:           var(--color-text-muted);
+.header__nav {
+  display:   flex;
+  flex:      1;
+  flex-wrap: wrap;
+  gap:       var(--space-2) var(--space-6);
+}
+
+.header__nav-link {
+  font-size:       0.9375rem;
+  font-weight:     var(--weight-medium);
+  color:           var(--color-neutral);
   text-decoration: none;
-
-  transition:      color         var(--transition-base);
-  white-space:     nowrap;
-  line-height:     1;
+  padding-block:   var(--space-2);
+  border-bottom:   2px solid transparent;
 }
 
-.btn-about-us:hover {
-  color: var(--color-neutral);
+.header__nav-link:hover {
+  color: var(--color-secondary);
 }
-
 
 /* ----------------------------------------------------------
    Icon actions
@@ -105,94 +72,156 @@
 .header__actions {
   display:     flex;
   align-items: center;
-  justify-content: flex-end;
-  gap:         var(--space-4);        /* gap-stack-sm = 16px */
+  gap:         var(--space-1);
+  margin-left: auto;
 }
 
 .header__icon-btn {
+  position:        relative;
   display:         flex;
   align-items:     center;
   justify-content: center;
-  padding-inline:         var(--space-1);
-  padding-block: var(--space-2);
+  width:           48px;
+  height:          48px;
+  padding:         0;
   background:      transparent;
   border:          none;
+  border-radius:   var(--radius-full);
   cursor:          pointer;
   color:           var(--color-neutral);
-  border-radius:   var(--radius-sm);
-  transition:      color            var(--transition-base),
-                   transform        var(--duration-fast) var(--easing-default);
-  transform:       scale(0.95);
-}
-
-.header__icon-menu {
-  display:         none;
-  justify-content: flex-start;
+  transition:      background-color var(--transition-base), color var(--transition-base);
 }
 
 .header__icon-btn:hover {
-  color:     var(--color-secondary);
-  transform: scale(1);
-}
-
-.header__icon-btn:active {
-  transform: scale(1);
+  background-color: var(--color-primary);
+  color:            var(--color-secondary);
 }
 
 .header__icon-btn:focus-visible {
   outline:        2px solid var(--color-secondary);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
-/* Cart dot */
-.header__cart-btn {
+.header__icon-menu {
+  display: none;
+}
+
+/* Cart count badge */
+.header__cart-count {
+  position:         absolute;
+  top:              2px;
+  right:            0;
+  min-width:        22px;
+  height:           22px;
+  padding:          0 5px;
+  box-sizing:       border-box;
+  border-radius:    11px;
+  border:           2px solid var(--color-primary-light);
+  background-color: var(--color-secondary);
+  color:            #FFFFFF;
+  font-size:        0.75rem;
+  font-weight:      var(--weight-bold);
+  line-height:      18px;
+  text-align:       center;
+}
+
+/* ----------------------------------------------------------
+   Account menu
+---------------------------------------------------------- */
+
+.account-menu {
   position: relative;
 }
 
-.header__cart-dot {
+.account-menu__panel {
   position:         absolute;
-  top:              4px;
-  right:            4px;
-  width:            8px;
-  height:           8px;
-  border-radius:    var(--radius-full);
-  background-color: var(--color-secondary);
+  right:            0;
+  top:              calc(100% + 8px);
+  width:            240px;
+  padding:          var(--space-2);
+  background-color: var(--color-primary-light);
+  border:           1px solid var(--color-border);
+  border-radius:    var(--radius-lg);
+  box-shadow:       0 10px 30px rgba(31, 77, 58, 0.12);
+  display:          flex;
+  flex-direction:   column;
+  z-index:          60;
 }
 
-/* Tablet */
-@media (max-width: 768px) {
-  .header__inner{
-    padding-inline: var(--space-6);
-  }
+.account-menu__who {
+  display:        flex;
+  flex-direction: column;
+  padding:        var(--space-2) var(--space-3) var(--space-3);
+  border-bottom:  1px solid var(--color-border);
+  margin-bottom:  var(--space-1);
+  min-width:      0;
+}
 
-  .header__logo{
-    font-size: 1.5rem;
-  }
+.account-menu__name {
+  font-weight: var(--weight-semibold);
+}
 
-  .about__us-wrap,
-  .header__icon-account, 
-  .header__icon-search{
+.account-menu__email {
+  font-size:     0.875rem;
+  color:         var(--color-text-muted);
+  overflow:      hidden;
+  text-overflow: ellipsis;
+  white-space:   nowrap;
+}
+
+.account-menu__item {
+  display:       flex;
+  align-items:   center;
+  gap:           var(--space-3);
+  min-height:    44px;
+  padding:       0 var(--space-3);
+  border:        none;
+  border-radius: var(--radius-md);
+  background:    none;
+  font:          inherit;
+  font-weight:   var(--weight-medium);
+  color:         var(--color-neutral);
+  text-align:    left;
+  cursor:        pointer;
+}
+
+.account-menu__item:hover {
+  background-color: var(--color-primary);
+}
+
+.account-menu__item--danger {
+  color: var(--color-danger);
+}
+
+/* ----------------------------------------------------------
+   Responsive
+---------------------------------------------------------- */
+
+@media (max-width: 1024px) {
+  .header__nav {
     display: none;
   }
 
   .header__icon-menu {
-    display:         flex;
+    display: flex;
   }
 
-  .header__icon-menu,
-  .header__icon-cart {
-    padding-inline: 0;
-  }
-}
-
-/* Mobile */
-@media (max-width: 480px){
-  .header__logo{
-    font-size: 1.2rem;
-  }
-
-  .header__actions{
-    gap: var(--space-1)
+  .header__inner {
+    gap: var(--space-2);
   }
 }
 
+@media (max-width: 768px) {
+  .header__inner {
+    padding-inline: var(--space-4);
+  }
+
+  .header__logo {
+    font-size: 1.375rem;
+  }
+
+  /* Search lives in the bottom mobile nav */
+  .header__icon-search {
+    display: none;
+  }
+}

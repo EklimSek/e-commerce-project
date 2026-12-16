@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import toast from "react-hot-toast";
 
@@ -6,6 +5,7 @@ import useCartStore from "../../store/cart.js";
 import { fetchWithAuth } from "../../utils/fetchWithAuth.js";
 import useAuthStore from "../../store/auth.js";
 import TransactionModal from "./TransactionModal.jsx";
+import { formatRiel } from "../../utils/format.js";
 
 const STATUS_POLL_INTERVAL_MS = 10000;
 
@@ -199,19 +199,6 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
           ))}
         </div>
 
-        {/* ── Promo code ── */}
-        <div className="checkout-summary__promo">
-          <label className="checkout-form__label">Promo Code</label>
-          <div className="checkout-summary__promo-row">
-            <input
-              className="checkout-form__input checkout-summary__promo-input"
-              type="text"
-              placeholder="Enter code"
-            />
-            <button className="checkout-summary__promo-btn">Apply</button>
-          </div>
-        </div>
-
         {/* ── Totals ── */}
         <div className="checkout-summary__totals">
           <div className="checkout-summary__total-row">
@@ -220,20 +207,23 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
           </div>
           <div className="checkout-summary__total-row">
             <span>Shipping</span>
-            <span className="checkout-summary__free">Complimentary</span>
+            <span className="checkout-summary__free">Free</span>
           </div>
           <div className="checkout-summary__total-row">
-            <span>Tax (Calculated)</span>
+            <span>Tax</span>
             <span>$0.00</span>
           </div>
           <div className="checkout-summary__total-row checkout-summary__total-row--grand">
             <span>Total</span>
-            <span>${displayTotal.toFixed(2)}</span>
+            <span className="checkout-summary__grand-amount">
+              ${displayTotal.toFixed(2)}
+              <span className="checkout-summary__riel">{formatRiel(displayTotal)}</span>
+            </span>
           </div>
         </div>
 
         {/* ── Error ── */}
-        {error && <p style={{ color: "red", marginBottom: "1rem" }}>{error}</p>}
+        {error && <p className="checkout-summary__error" role="alert">{error}</p>}
 
         {/* ── CTA ── */}
         <button
@@ -241,20 +231,11 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
           onClick={handleCheckout}
           disabled={loading || !!orderId}
         >
-          {loading ? "Processing..." : "Place Order"}
-          {!loading && <ArrowRight size={18} strokeWidth={1.5} />}
+          {loading ? "Creating your KHQR code..." : "Pay with KHQR"}
         </button>
 
         <p className="checkout-summary__legal">
-          By placing your order, you agree to Lumina Skincare's{" "}
-          <a href="#" className="checkout-summary__legal-link">
-            Terms of Service
-          </a>{" "}
-          and{" "}
-          <a href="#" className="checkout-summary__legal-link">
-            Privacy Policy
-          </a>
-          .
+          You'll scan a KHQR code with your bank app. The code works for 2 minutes.
         </p>
       </div>
 
@@ -264,7 +245,7 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
         amount={totalAmount}
         expiresAt={qrExpiresAt}
         status={paymentStatus ?? "pending"}
-        merchantName="Lumina Skincare"
+        merchantName="LoukBeauty"
         onCancel={handleCancel}
         onClose={handleModalClose}
         onExpire={handleExpire}

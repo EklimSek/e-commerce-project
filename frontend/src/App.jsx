@@ -4,7 +4,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Header from './layout/Header.jsx';
 import Main from './layout/Main.jsx';
 import Footer from './layout/Footer.jsx';
-import NavBar from './layout/NavBar.jsx';
 
 import CartSidebar from './components/cart/CartSidebar.jsx'
 import NavSidebar from './components/NavSidebar.jsx';
@@ -77,9 +76,6 @@ function App() {
       <Header />
 
       <SearchOverlay/>
-
-      {/* Navigation */}
-      <NavBar/>
 
       {/* Main */}
       <Main />

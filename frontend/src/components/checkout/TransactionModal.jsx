@@ -57,7 +57,7 @@ export default function TransactionModal({
   amount,
   expiresAt,
   status = "pending",
-  merchantName = "Lumina Skincare",
+  merchantName = "LoukBeauty",
   onCancel,
   onClose,
   onExpire,

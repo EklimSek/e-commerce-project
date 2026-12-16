@@ -1,0 +1,76 @@
+/* ============================================================
+   price-tag.css  →  src/styles/components/price-tag.css
+   The one bold element of the brand: lotus pink, dollars over riel.
+   ============================================================ */
+
+.price-tag {
+  position:         relative;
+  display:          inline-flex;
+  flex-direction:   column;
+  align-items:      flex-end;
+  flex-shrink:      0;
+  background-color: var(--color-price-tag);
+  color:            var(--color-neutral);
+  border-radius:    8px;
+  padding:          6px 10px;
+  line-height:      1.15;
+  text-align:       right;
+}
+
+.price-tag__usd {
+  font-weight:    var(--weight-bold);
+  font-size:      1rem;
+  letter-spacing: -0.01em;
+}
+
+.price-tag__riel {
+  font-size: 0.75rem;
+}
+
+.price-tag__label {
+  font-size:   0.875rem;
+  font-weight: var(--weight-medium);
+  max-width:   12rem;
+  overflow:    hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The punched hole on the medium and large tags */
+.price-tag__hole {
+  position:      absolute;
+  left:          12px;
+  top:           50%;
+  width:         10px;
+  height:        10px;
+  margin-top:    -5px;
+  border-radius: 50%;
+  background:    var(--color-primary-light);
+}
+
+.price-tag--md,
+.price-tag--lg {
+  align-items: flex-start;
+  text-align:  left;
+  border-radius: 10px;
+}
+
+.price-tag--md {
+  padding: 10px 14px 10px 32px;
+}
+
+.price-tag--md .price-tag__usd { font-size: 1.5rem; }
+.price-tag--md .price-tag__riel { font-size: 0.875rem; }
+
+.price-tag--lg {
+  padding:    16px 20px 16px 42px;
+  box-shadow: 0 8px 24px rgba(30, 26, 27, 0.12);
+}
+
+.price-tag--lg .price-tag__hole { left: 15px; width: 12px; height: 12px; margin-top: -6px; }
+.price-tag--lg .price-tag__usd { font-size: 1.875rem; }
+.price-tag--lg .price-tag__riel { font-size: 0.875rem; }
+
+.price-tag--tilted {
+  transform: rotate(-4deg);
+}

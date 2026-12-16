@@ -26,8 +26,8 @@
 
 /* Primary — dark fill */
 .btn-primary {
-  background-color: var(--color-neutral);
-  color:            var(--color-primary);
+  background-color: var(--color-secondary);
+  color:            #FFFFFF;
   border-color:     var(--color-neutral);
 }
 
@@ -159,4 +159,50 @@
 .pagination-btn:disabled {
     opacity: 0.2;
     cursor: not-allowed;
+}
+
+/* ----------------------------------------------------------
+   Pill buttons (links styled as buttons)
+---------------------------------------------------------- */
+
+.btn-pill {
+  display:         inline-flex;
+  align-items:     center;
+  justify-content: center;
+  height:          52px;
+  padding:         0 var(--space-8);
+  border-radius:   var(--radius-full);
+  font-family:     var(--font-body);
+  font-size:       var(--text-base);
+  font-weight:     var(--weight-semibold);
+  text-decoration: none;
+  cursor:          pointer;
+  transition:      background-color var(--transition-base), color var(--transition-base);
+}
+
+.btn-pill--solid {
+  background-color: var(--color-secondary);
+  color:            #FFFFFF;
+  border:           none;
+}
+
+.btn-pill--solid:hover {
+  background-color: var(--color-secondary-dark);
+  color:            #FFFFFF;
+}
+
+.btn-pill--outline {
+  background-color: transparent;
+  color:            var(--color-secondary);
+  border:           1.5px solid var(--color-secondary);
+}
+
+.btn-pill--outline:hover {
+  background-color: var(--color-secondary-light);
+  color:            var(--color-secondary);
+}
+
+.btn-pill:focus-visible {
+  outline:        2px solid var(--color-secondary);
+  outline-offset: 3px;
 }

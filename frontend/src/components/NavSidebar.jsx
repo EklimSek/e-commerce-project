@@ -1,20 +1,18 @@
-import { X, MessageCircle, MapPin } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { X, LogOut } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 import useModalStore from "../store/modal.js";
+import useAuthStore from "../store/auth.js";
+import useLogout from "../utils/useLogout.js";
+import { SHOP_LINKS } from "../utils/navigation.js";
 
-const NAV_LINKS = [
-  { label: "Home",         path: "/" },
-  { label: "All Products", path: "/shop" },
-  { label: "Cleansers",    path: "/shop?page=1&category=cleanser" },
-  { label: "Moisturizers", path: "/shop?page=1&category=moisturizer" },
-  { label: "Serums",       path: "/shop?page=1&category=serum" },
-  { label: "Toners",       path: "/shop?page=1&category=toner" },
-  { label: "Masks",        path: "/shop?page=1&category=mask" },
-];
+const NAV_LINKS = [{ label: "Home", path: "/" }, ...SHOP_LINKS];
 
 export default function NavSidebar() {
   const { activeModal, closeModal } = useModalStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { isLoggedIn } = useAuthStore();
+  const logout = useLogout();
 
   const handleNavigate = (path) => {
     closeModal();
@@ -55,19 +53,22 @@ export default function NavSidebar() {
 
         {/* ── Footer ── */}
         <div className="nav-sidebar__footer">
-          <button className="nav-sidebar__signin-btn">
-            Sign in or Create an Account
-          </button>
-
-          <a href="#" className="nav-sidebar__footer-link">
-            <MessageCircle size={16} strokeWidth={1.5} />
-            <span>Contact us</span>
-          </a>
-
-          <a href="#" className="nav-sidebar__footer-link">
-            <MapPin size={16} strokeWidth={1.5} />
-            <span>Find a store</span>
-          </a>
+          {isLoggedIn ? (
+            <button className="nav-sidebar__signin-btn nav-sidebar__logout-btn" onClick={logout}>
+              <LogOut size={18} strokeWidth={1.75} />
+              Log out
+            </button>
+          ) : (
+            <button
+              className="nav-sidebar__signin-btn"
+              onClick={() => {
+                closeModal();
+                navigate("/login", { state: { from: location } });
+              }}
+            >
+              Sign in or create an account
+            </button>
+          )}
         </div>
 
       </div>

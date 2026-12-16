@@ -1,81 +1,89 @@
-import { Star, StarHalf, Truck, Leaf } from "lucide-react";
-
-import useCartStore from "../../store/cart";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Minus, Plus } from "lucide-react";
 import toast from "react-hot-toast";
 
-export default function ProductInfo( { product }) {
+import useCartStore from "../../store/cart";
+import PriceTag from "../PriceTag.jsx";
+import { categoryLabel, formatUSD } from "../../utils/format.js";
 
-  const { _id, name, price, category } = product;
-  const { cart, addToCart } = useCartStore();
+const MAX_QUANTITY = 10;
+
+export default function ProductInfo({ product }) {
+  const { name, price, category } = product;
+  const addToCart = useCartStore((state) => state.addToCart);
+  const inCart = useCartStore(
+    (state) => state.cart.find((item) => item.product._id === product._id)?.quantity || 0
+  );
+  const [quantity, setQuantity] = useState(1);
+
+  // The cart allows at most 10 of one product
+  const maxAddable = Math.max(0, MAX_QUANTITY - inCart);
+  const canAdd = maxAddable > 0;
+  const qty = Math.min(quantity, Math.max(1, maxAddable));
+
+  const handleAdd = () => {
+    if (!canAdd) return;
+    addToCart(product, qty);
+    toast.success(`Added ${name} to your cart`);
+    setQuantity(1);
+  };
 
   return (
     <div className="product-info">
-
       {/* ── Title block ── */}
       <div className="product-info__header">
-        <span className="product-info__eyebrow">{category?.toUpperCase()}</span>
-        <h2 className="product-info__title">{name}</h2>
-
-        <div className="product-info__rating">
-          <div className="product-info__stars">
-            <Star size={18} fill="currentColor" strokeWidth={0} />
-            <Star size={18} fill="currentColor" strokeWidth={0} />
-            <Star size={18} fill="currentColor" strokeWidth={0} />
-            <Star size={18} fill="currentColor" strokeWidth={0} />
-            <StarHalf size={18} fill="currentColor" strokeWidth={0} />
-          </div>
-          <span className="product-info__rating-text">4.8/5 (248 reviews)</span>
+        <Link
+          to={`/shop?page=1&category=${encodeURIComponent(category)}`}
+          className="product-info__category"
+        >
+          {categoryLabel(category)}
+        </Link>
+        <div className="product-info__title-row">
+          <h1 className="product-info__title">{name}</h1>
+          <PriceTag price={price} size="md" tilted />
         </div>
       </div>
-
-      {/* ── Price ── */}
-      <div className="product-info__price">${price}</div>
 
       {/* ── Description ── */}
       <p className="product-info__description">
-        "A ritual of clarity. This high-potency serum harmonizes 15%
-        stabilized Vitamin C with Ferulic Acid to awaken your complexion's
-        natural luminosity while shielding against environmental stressors."
+        A ritual of clarity. This high-potency serum harmonizes 15% stabilized
+        Vitamin C with Ferulic Acid to awaken your complexion's natural
+        luminosity while shielding against environmental stressors.
       </p>
 
-      {/* ── Size selection ── */}
-      <div className="product-info__size-section">
-        <span className="product-info__size-label">Select Size</span>
-        <div className="product-info__size-options">
-          <button className="product-info__size-btn product-info__size-btn--active">
-            30ml
+      {/* ── Quantity + add to cart (a bar fixed to the bottom on phones) ── */}
+      <div className="product-info__buy-bar">
+        <div className="qty-stepper" role="group" aria-label="Quantity">
+          <button
+            className="qty-stepper__btn"
+            aria-label="Remove one"
+            onClick={() => setQuantity(Math.max(1, qty - 1))}
+            disabled={qty <= 1}
+          >
+            <Minus size={18} strokeWidth={2} />
           </button>
-          <button className="product-info__size-btn">
-            50ml
+          <span className="qty-stepper__value" aria-live="polite">{qty}</span>
+          <button
+            className="qty-stepper__btn"
+            aria-label="Add one"
+            onClick={() => setQuantity(Math.min(maxAddable, qty + 1))}
+            disabled={qty >= maxAddable}
+          >
+            <Plus size={18} strokeWidth={2} />
           </button>
         </div>
-      </div>
 
-      {/* ── Add to cart + shipping notes ── */}
-      <div className="product-info__actions">
-        <button 
-          className="product-info__add-btn"
-          data-id = {_id}
-          onClick={() => {
-            addToCart(product);
-            toast.success("Product added to cart succesfully!")
-          }}
-        >
-          Add to Cart
+        <button className="product-info__add-btn" onClick={handleAdd} disabled={!canAdd}>
+          {canAdd ? `Add to cart, ${formatUSD(price * qty)}` : "You have the maximum of 10"}
         </button>
-
-        <div className="product-info__notes">
-          <div className="product-info__note">
-            <Truck size={20} strokeWidth={1.5} />
-            <span>Complimentary shipping on orders over $100</span>
-          </div>
-          <div className="product-info__note">
-            <Leaf size={20} strokeWidth={1.5} />
-            <span>Sustainably sourced, recycled glass vessel</span>
-          </div>
-        </div>
       </div>
 
+      {inCart > 0 && (
+        <p className="product-info__in-cart">
+          {inCart} already in your cart. <Link to="/cart">View cart</Link>
+        </p>
+      )}
     </div>
   );
 }

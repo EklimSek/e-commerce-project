@@ -1,21 +1,28 @@
-import { NavLink } from "react-router-dom";
-import { Home, Search, LayoutGrid, Bookmark, User } from "lucide-react";
+import { NavLink, useLocation } from "react-router-dom";
+import { Home, Search, LayoutGrid, ShoppingBag } from "lucide-react";
 import useModalStore from "../store/modal.js";
+import useCartStore from "../store/cart.js";
 
 const NAV_ITEMS = [
   { label: "Home",       to: "/",        icon: Home },
   { label: "Search",     to: null,       icon: Search,     modal: "search" },
   { label: "Shop", to: "/shop",    icon: LayoutGrid },
-  { label: "Saved",      to: "/saved",   icon: Bookmark },
-  { label: "Account",    to: "/login", icon: User },
+  { label: "Cart",       to: "/cart",    icon: ShoppingBag, showCount: true },
 ];
 
 export default function MobileNav() {
   const { openModal } = useModalStore();
+  const { pathname } = useLocation();
+  const cartCount = useCartStore((state) =>
+    state.cart.reduce((sum, item) => sum + item.quantity, 0)
+  );
+
+  // Product pages have their own add-to-cart bar at the bottom
+  if (pathname.startsWith("/shop/")) return null;
 
   return (
     <nav className="mobile-nav" aria-label="Mobile navigation">
-      {NAV_ITEMS.map(({ label, to, icon: Icon, modal }) => {
+      {NAV_ITEMS.map(({ label, to, icon: Icon, modal, showCount }) => {
 
         if (modal) {
           return (
@@ -39,15 +46,18 @@ export default function MobileNav() {
             className={({ isActive }) =>
               `mobile-nav__item ${isActive ? "mobile-nav__item--active" : ""}`
             }
-            aria-label={label}
+            aria-label={showCount && cartCount > 0 ? `${label}, ${cartCount} items` : label}
           >
             {({ isActive }) => (
               <>
-                <Icon
-                  size={22}
-                  strokeWidth={isActive ? 2 : 1.5}
-                  fill={isActive ? "currentColor" : "none"}
-                />
+                <span className="mobile-nav__icon">
+                  <Icon size={22} strokeWidth={isActive ? 2.25 : 1.5} />
+                  {showCount && cartCount > 0 && (
+                    <span className="mobile-nav__count" aria-hidden="true">
+                      {cartCount > 99 ? "99+" : cartCount}
+                    </span>
+                  )}
+                </span>
                 <span className="mobile-nav__label">{label}</span>
               </>
             )}

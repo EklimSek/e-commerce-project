@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import HeroSection from '../components/home/HeroSection'
 import Categories from "../components/home/Categories";
 import NewArrivals from "../components/home/NewArrivals";
 import OurStory from "../components/home/OurStory";
-import NewsLetter from "../components/home/NewsLetter";
+import PaySteps from "../components/home/PaySteps";
 
 
 export default function HomePage() {
@@ -45,14 +45,12 @@ export default function HomePage() {
   
 
   return (
-    <div className="lumina-home">
-      <main>
-        <HeroSection />
-        <Categories />
-        <NewArrivals products={newArrivals} isLoading={isLoading}/>
-        <OurStory />
-        <NewsLetter />
-      </main>
+    <div className="loukbeauty-home">
+      <HeroSection product={newArrivals[0]} />
+      <NewArrivals products={newArrivals} isLoading={isLoading} />
+      <Categories />
+      <PaySteps />
+      <OurStory />
     </div>
   );
 }

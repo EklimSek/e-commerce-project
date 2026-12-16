@@ -13,9 +13,9 @@ export default function AuthPage() {
       <div className="auth-page__image-side">
         <div className="auth-page__image-bg" />
         <div className="auth-page__image-overlay">
-          <h1 className="auth-page__image-logo">LUMINA SKINCARE</h1>
+          <h1 className="auth-page__image-logo">LoukBeauty</h1>
           <p className="auth-page__image-tagline">
-            The ritual of radiant health starts with intention.
+            Good skincare, with the price on the tag.
           </p>
         </div>
       </div>

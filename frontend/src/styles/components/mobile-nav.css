@@ -71,7 +71,30 @@
 
 /* Active state */
 .mobile-nav__item--active {
-  color: var(--color-neutral);
+  color: var(--color-secondary);
+}
+
+.mobile-nav__icon {
+  position: relative;
+  display:  flex;
+}
+
+.mobile-nav__count {
+  position:         absolute;
+  top:              -8px;
+  right:            -12px;
+  min-width:        20px;
+  height:           20px;
+  padding:          0 4px;
+  box-sizing:       border-box;
+  border-radius:    10px;
+  border:           2px solid var(--color-primary-light);
+  background-color: var(--color-secondary);
+  color:            #FFFFFF;
+  font-size:        0.6875rem;
+  font-weight:      var(--weight-bold);
+  line-height:      16px;
+  text-align:       center;
 }
 
 .mobile-nav__item--active .mobile-nav__label {

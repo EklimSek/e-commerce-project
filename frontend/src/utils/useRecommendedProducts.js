@@ -11,8 +11,8 @@ export default function useRecommendedProducts() {
       fetchRecommend({});
       return;
     }
-    const category = cart[0].category;
-    const exclude = cart.map(item => item._id);
+    const category = cart[0].product.category;
+    const exclude = cart.map(item => item.product._id);
     fetchRecommend({ category, exclude });
   }, [cart]);
 

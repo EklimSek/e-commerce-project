@@ -12,6 +12,7 @@ import productRoutes from "./routes/product.route.js";
 import authRoutes from "./routes/auth.route.js"
 import cartRoutes from "./routes/cart.route.js"
 import paymentRoutes from "./routes/payment.route.js"
+import { startPaymentJob } from "./controller/payment.controller.js";
 
 import { generalLimiter } from "./middleware/rateLimiter.middleware.js";
 import { notFoundApi, errorHandler } from "./middleware/error.middleware.js";
@@ -89,6 +90,7 @@ app.use(errorHandler);
 // Connect to MongoDB first, so no request arrives before the database is
 // ready. connectDB exits the process if it can't connect.
 await connectDB();
+startPaymentJob();
 app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
     console.log(`http://localhost:` + PORT);

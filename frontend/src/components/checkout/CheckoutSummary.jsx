@@ -19,7 +19,7 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
   const [error, setError] = useState(null);
   const pollingRef = useRef(null);
 
-  const { cart, clearCart } = useCartStore();
+  const { cart, clearCart, getCartItems } = useCartStore();
 
   const resetPayment = () => {
     clearInterval(pollingRef.current);
@@ -28,6 +28,15 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
     setQrExpiresAt(null);
     setTotalAmount(null);
     setPaymentStatus(null);
+  };
+
+  // The server only removes the paid items from the cart, so reload it
+  // instead of emptying it (items added after checkout stay)
+  const showPaid = () => {
+    clearInterval(pollingRef.current);
+    setPaymentStatus("paid");
+    clearCart();
+    getCartItems();
   };
 
   const handleCheckout = async () => {
@@ -93,9 +102,6 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
         const res = await fetchWithAuth(`/api/payment/status/${orderId}`);
 
         if (res.status === 404) {
-          // order was deleted server-side — either it expired (backend's
-          // own timeout deletes it) or it was cancelled from another tab.
-          // Either way, there's nothing left to pay into.
           setPaymentStatus("expired");
           clearInterval(pollingRef.current);
           return;
@@ -106,10 +112,15 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
 
         if (data.status === "paid") {
           setPaymentStatus("paid");
-          clearCart(); // reflect the backend's cart clear in local state
           clearInterval(pollingRef.current);
+          clearCart();
+          getCartItems(); // the server kept items added after checkout
         } else if (data.status === "failed") {
           setPaymentStatus("failed");
+          clearInterval(pollingRef.current);
+        } else if (data.status === "cancelled" || data.status === "expired") {
+          // closed by the server (QR ran out) or from another tab
+          setPaymentStatus("expired");
           clearInterval(pollingRef.current);
         }
         // "pending" — keep polling
@@ -120,50 +131,48 @@ export default function CheckoutSummary({ shippingData, paymentData }) {
     }, STATUS_POLL_INTERVAL_MS);
 
     return () => clearInterval(pollingRef.current);
-  }, [orderId, paymentStatus, clearCart]);
+  }, [orderId, paymentStatus, clearCart, getCartItems]);
 
-  // Deletes the pending order on the server. Paid orders can't be
-  // cancelled (the server refuses), so this is safe to call late.
+  // Closes the order on the server. The server asks Bakong first, so
+  // this returns "paid" if the payment landed a moment ago.
   const cancelOrder = async () => {
-    if (!orderId) return;
+    if (!orderId) return null;
     try {
       const res = await fetchWithAuth(`/api/payment/cancel/${orderId}`, {
         method: "POST",
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.message);
+      return data.status;
     } catch (err) {
-      // order may already be gone (expired/paid mid-click) — not fatal either way
       console.error("Cancel error:", err.message);
+      return null;
     }
   };
 
   const handleCancel = async () => {
-    await cancelOrder();
-    resetPayment();
+    clearInterval(pollingRef.current);
+    const status = await cancelOrder();
+    if (status === "paid") {
+      showPaid();
+    } else {
+      resetPayment();
+    }
   };
 
   const handleExpire = async () => {
-    // Fired by the modal's countdown. Stop polling and check one last
-    // time, in case the payment landed in the final seconds.
+    // Fired by the modal's countdown
     clearInterval(pollingRef.current);
-    try {
-      const res = await fetchWithAuth(`/api/payment/status/${orderId}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.status === "paid") {
-          setPaymentStatus("paid");
-          clearCart();
-          return;
-        }
-      }
-    } catch (err) {
-      console.error("Final status check failed:", err.message);
-    }
+    const status = await cancelOrder();
 
-    // Show the "expired" state; the modal's Close button resets the form
-    setPaymentStatus("expired");
-    cancelOrder();
+    if (status === "paid") {
+      showPaid();
+    } else if (status === "failed") {
+      setPaymentStatus("failed");
+    } else {
+      // the modal's Close button resets the form
+      setPaymentStatus("expired");
+    }
   };
 
   const handleModalClose = () => {

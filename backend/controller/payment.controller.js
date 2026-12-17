@@ -1,19 +1,22 @@
 import { BakongKHQR, khqrData, IndividualInfo } from "bakong-khqr";
 import Order from "../models/order.model.js";
+import User from "../models/user.model.js";
 import axios from "axios";
+import crypto from "crypto";
 import mongoose from "mongoose";
+import cron from "node-cron";
 import { populateCart } from "../utils/cart.utils.js";
 
 const QR_LIFETIME_MS = 2 * 60 * 1000; // 2 min
-const POLL_INTERVAL_MS = 10000;
-const MAX_POLL_ATTEMPTS = 15; // 15 × 10s = 150s — safety ceiling slightly past the 2 min QR expiry
+const RECHECK_WINDOW_MS = 5 * 60 * 1000; // keep checking cancelled/expired orders for 5 min
 
 const generateKHQR = (amount) => {
-  const billNumber = `BILL-${Date.now()}`;
+  // Random part, so two orders in the same millisecond never get the same QR
+  const billNumber = `BILL-${Date.now()}-${crypto.randomBytes(2).toString("hex")}`;
 
   const optionalData = {
     currency: khqrData.currency.usd,
-    amount, 
+    amount,
     billNumber,
     storeLabel: process.env.BAKONG_MERCHANT_NAME,
     terminalLabel: "Web-01",
@@ -33,6 +36,33 @@ const generateKHQR = (amount) => {
 
 const toCents = (amount) => Math.round(Number(amount) * 100);
 
+// Adds up in whole cents, so 3 x 12.90 gives 38.7, not 38.699999...
+const cartTotal = (cartItems) => {
+  const cents = cartItems.reduce((sum, item) => {
+    return sum + toCents(item.product.price) * item.quantity;
+  }, 0);
+  return cents / 100;
+};
+
+// True if the order has the same products, quantities and prices as the cart
+const sameAsCart = (order, cartItems) =>
+  order.products.length === cartItems.length &&
+  cartItems.every((item) =>
+    order.products.some(
+      (p) =>
+        String(p.product) === String(item.product._id) &&
+        p.quantity === item.quantity &&
+        p.price === item.product.price,
+    ),
+  );
+
+const orderData = (order) => ({
+  orderId: order._id,
+  qr: order.qr,
+  qrExpiresAt: order.qrExpiresAt,
+  totalAmount: order.totalAmount,
+});
+
 // Returns why a Bakong transaction doesn't match the order, or null if it does.
 const paymentMismatch = (txn, order) => {
   if (txn.toAccountId && txn.toAccountId !== process.env.BAKONG_ACCOUNT_ID) {
@@ -47,72 +77,105 @@ const paymentMismatch = (txn, order) => {
   return null;
 };
 
-const startPaymentPolling = (orderId, md5) => {
-  let attempts = 0;
+// Asks Bakong about the order. Returns "paid", "mismatch", "unpaid",
+// or "unknown" if the request failed (never treat that as unpaid).
+const checkBakong = async (order) => {
+  try {
+    const res = await axios.post(
+      `${process.env.BAKONG_API_URL}/check_transaction_by_md5`,
+      { md5: order.md5 },
+      { headers: { Authorization: `Bearer ${process.env.BAKONG_TOKEN}` } },
+    );
+    if (res.data.responseCode !== 0) return "unpaid";
 
-  const poll = async () => {
-    const order = await Order.findById(orderId).select("status qrExpiresAt");
-
-    if (!order || order.status !== "pending") {
-      return; // cancelled, deleted, or already resolved elsewhere — stop
+    const txn = res.data.data || {};
+    const problem = paymentMismatch(txn, order);
+    if (problem) {
+      console.error(`Order ${order._id}: payment rejected, ${problem}`);
+      return "mismatch";
     }
+    return "paid";
+  } catch (error) {
+    console.log("Bakong check error:", error.message);
+    return "unknown";
+  }
+};
 
-    if (order.qrExpiresAt <= new Date() || attempts >= MAX_POLL_ATTEMPTS) {
-      await Order.findByIdAndDelete(orderId);
-      return;
-    }
+// Marks the order paid and takes the paid items out of the cart.
+// The status check in the query makes sure this only happens once.
+const markPaid = async (order) => {
+  const updated = await Order.findOneAndUpdate(
+    { _id: order._id, status: { $ne: "paid" } },
+    { status: "paid" },
+  );
+  if (!updated) return;
 
-    attempts++;
+  const user = await User.findById(order.user);
+  if (!user) return;
+
+  // Only remove what was paid for, not items added after checkout
+  for (const item of order.products) {
+    const cartItem = user.cartItems.find((c) => String(c.product) === String(item.product));
+    if (cartItem) cartItem.quantity -= item.quantity;
+  }
+  user.cartItems = user.cartItems.filter((c) => c.quantity > 0);
+  await user.save();
+};
+
+// Asks Bakong and saves the result if it's paid or failed
+const checkOrder = async (order) => {
+  const result = await checkBakong(order);
+  if (result === "paid") await markPaid(order);
+  if (result === "mismatch") {
+    await Order.updateOne({ _id: order._id, status: { $ne: "paid" } }, { status: "failed" });
+  }
+  return result;
+};
+
+// Cancels or expires a pending order, after one last check with Bakong.
+// Returns the order's new status.
+const closeOrder = async (order, status) => {
+  const result = await checkOrder(order);
+  if (result === "paid") return "paid";
+  if (result === "mismatch") return "failed";
+
+  await Order.updateOne({ _id: order._id, status: "pending" }, { status });
+  return status;
+};
+
+// Every 20s, check pending orders and recently cancelled/expired ones.
+// It reads from the database, so a server restart doesn't lose any order.
+let jobRunning = false;
+
+export const startPaymentJob = () => {
+  cron.schedule("*/20 * * * * *", async () => {
+    if (jobRunning) return; // last run hasn't finished yet
+    jobRunning = true;
 
     try {
-      console.log("Polling.....")
-      const res = await axios.post(
-        `${process.env.BAKONG_API_URL}/check_transaction_by_md5`,
-        { md5 },
-        { headers: { Authorization: `Bearer ${process.env.BAKONG_TOKEN}` } },
-      );
+      const orders = await Order.find({
+        $or: [
+          { status: "pending" },
+          {
+            status: { $in: ["cancelled", "expired"] },
+            createdAt: { $gt: new Date(Date.now() - RECHECK_WINDOW_MS) },
+          },
+        ],
+      });
 
-      if (res.data.responseCode === 0) {
-        // Bakong found a transaction for this md5.
-        // NOTE: `order` here only has status/qrExpiresAt selected above,
-        // so re-fetch the full doc before saving to avoid clobbering fields.
-        const fullOrder = await Order.findById(orderId);
-        if (!fullOrder) return; // deleted between the check and now
-
-        // Only accept it if it paid the right account, in the right
-        // currency, at least the order total (compared in cents).
-        const txn = res.data.data || {};
-        const problem = paymentMismatch(txn, fullOrder);
-        if (problem) {
-          console.error(`Order ${orderId}: payment rejected, ${problem}`, {
-            amount: txn.amount, currency: txn.currency, toAccountId: txn.toAccountId,
-          });
-          fullOrder.status = "failed";
-          await fullOrder.save();
-          return;
+      for (const order of orders) {
+        if (order.status === "pending" && order.qrExpiresAt <= new Date()) {
+          await closeOrder(order, "expired");
+        } else {
+          await checkOrder(order);
         }
-
-        fullOrder.status = "paid";
-        await fullOrder.save();
-
-        const User = (await import("../models/user.model.js")).default;
-        const user = await User.findById(fullOrder.user);
-        if (user) {
-          user.cartItems = [];
-          await user.save();
-        }
-        console.log("Polling completed....")
-        return;
       }
-
-      setTimeout(poll, POLL_INTERVAL_MS);
     } catch (error) {
-      console.log("Polling error:", error.message);
-      setTimeout(poll, POLL_INTERVAL_MS);
+      console.log("Payment job error:", error.message);
+    } finally {
+      jobRunning = false;
     }
-  };
-
-  setTimeout(poll, POLL_INTERVAL_MS);
+  });
 };
 
 export const checkout = async (req, res) => {
@@ -127,27 +190,6 @@ export const checkout = async (req, res) => {
   };
 
   try {
-    const existingOrder = await Order.findOne({
-      user: user._id,
-      status: "pending",
-    });
-
-    if (existingOrder && existingOrder.qrExpiresAt > new Date()) {
-      return res.status(200).json({
-        success: true,
-        data: {
-          orderId: existingOrder._id,
-          qr: existingOrder.qr,
-          qrExpiresAt: existingOrder.qrExpiresAt,
-          totalAmount: existingOrder.totalAmount,
-        },
-      });
-    }
-
-    if (existingOrder) {
-      await Order.findByIdAndDelete(existingOrder._id);
-    }
-
     // Drops products deleted since they were added, so the total below
     // never reads the price of a null product
     await populateCart(user);
@@ -156,9 +198,29 @@ export const checkout = async (req, res) => {
       return res.status(400).json({ success: false, message: "Cart is empty" });
     }
 
-    const totalAmount = user.cartItems.reduce((sum, item) => {
-      return sum + item.product.price * item.quantity;
-    }, 0);
+    const existingOrder = await Order.findOne({
+      user: user._id,
+      status: "pending",
+    });
+
+    if (existingOrder) {
+      const stillValid = existingOrder.qrExpiresAt > new Date();
+
+      // Reuse the QR only if it's still valid and the cart hasn't changed
+      if (stillValid && sameAsCart(existingOrder, user.cartItems)) {
+        return res.status(200).json({ success: true, data: orderData(existingOrder) });
+      }
+
+      const status = await closeOrder(existingOrder, stillValid ? "cancelled" : "expired");
+      if (status === "paid") {
+        return res.status(409).json({
+          success: false,
+          message: "Your last payment just went through. Please check your cart before paying again.",
+        });
+      }
+    }
+
+    const totalAmount = cartTotal(user.cartItems);
 
     const result = generateKHQR(totalAmount);
     if (result.status.code !== 0) {
@@ -193,31 +255,14 @@ export const checkout = async (req, res) => {
           status: "pending",
         });
         if (raceOrder) {
-          return res.status(200).json({
-            success: true,
-            data: {
-              orderId: raceOrder._id,
-              qr: raceOrder.qr,
-              qrExpiresAt: raceOrder.qrExpiresAt,
-              totalAmount: raceOrder.totalAmount,
-            },
-          });
+          return res.status(200).json({ success: true, data: orderData(raceOrder) });
         }
       }
       throw err;
     }
 
-    startPaymentPolling(newOrder._id, md5);
-
-    return res.status(200).json({
-      success: true,
-      data: {
-        orderId: newOrder._id,
-        qr: newOrder.qr,
-        qrExpiresAt: newOrder.qrExpiresAt,
-        totalAmount: newOrder.totalAmount,
-      },
-    });
+    // The payment job picks the new order up from the database
+    return res.status(200).json({ success: true, data: orderData(newOrder) });
   } catch (error) {
     console.error("Payment error:", error.message);
     res.status(500).json({ success: false, message: "Something went wrong. Please try again." });
@@ -244,7 +289,7 @@ export const checkPaymentStatus = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      status: order.status, // "pending" | "paid" | "failed"
+      status: order.status, // "pending" | "paid" | "failed" | "cancelled" | "expired"
     });
   } catch (error) {
     console.error("Payment error:", error.message);
@@ -268,17 +313,18 @@ export const cancelPayment = async (req, res) => {
     if (order.user.toString() !== req.user._id.toString()) {
       return res.status(403).json({ success: false, message: "Unauthorized" });
     }
+
+    // Already paid or closed (by the payment job or another tab): just report it
     if (order.status !== "pending") {
-      return res
-        .status(400)
-        .json({ success: false, message: "Order cannot be cancelled" });
+      return res.status(200).json({ success: true, status: order.status });
     }
 
-    await Order.findByIdAndDelete(orderId);
-    // the active poll loop (on whichever instance is running it) will see
-    // order === null on its next tick, within POLL_INTERVAL_MS, and stop
+    // Never delete: the customer may have paid a moment ago, so
+    // closeOrder asks Bakong first and the order is kept either way
+    const expired = order.qrExpiresAt <= new Date();
+    const status = await closeOrder(order, expired ? "expired" : "cancelled");
 
-    res.status(200).json({ success: true, message: "Order cancelled" });
+    res.status(200).json({ success: true, status });
   } catch (error) {
     console.error("Payment error:", error.message);
     res.status(500).json({ success: false, message: "Something went wrong. Please try again." });

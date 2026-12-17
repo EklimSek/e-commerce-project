@@ -26,6 +26,7 @@ const orderSchema = new mongoose.Schema(
     md5: {
       type: String,
       required: true,
+      unique: true, // one payment can't confirm two orders
     },
     qrExpiresAt: {
       type: Date,
@@ -33,7 +34,8 @@ const orderSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "paid", "failed"],
+      // cancelled/expired can still become paid if a late payment arrives
+      enum: ["pending", "paid", "failed", "cancelled", "expired"],
       default: "pending",
     },
     shippingData: {

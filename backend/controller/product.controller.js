@@ -1,10 +1,9 @@
 import Product from "../models/product.model.js";
 import User from "../models/user.model.js";
 import mongoose from "mongoose";
-import redis from "../config/redis.js";
 import cloudinary from "../config/cloudinary.js";
 import { CATEGORIES } from "../validators/product.schema.js";
-import { productCacheKey, invalidateProductCache, PRODUCT_CACHE_TTL } from "../utils/productCache.js";
+import { productCacheKey, readCache, writeCache, invalidateProductCache } from "../utils/productCache.js";
 
 
 // controller handle HTTP request/response
@@ -70,10 +69,8 @@ export const getProducts = async (req, res) => {
       ? await productCacheKey("list", page, limit, category, sortBy)
       : null;
 
-    if (cacheKey) {
-      const cached = await redis.get(cacheKey);
-      if (cached) return res.status(200).json(JSON.parse(cached));
-    }
+    const cached = await readCache(cacheKey);
+    if (cached) return res.status(200).json(cached);
 
     const products = await Product.find(filter)
       .sort(sortObject)
@@ -92,8 +89,8 @@ export const getProducts = async (req, res) => {
       },
     }
     // Store in redis for future access
-    if (cacheKey && products.length > 0) {
-      await redis.set(cacheKey, JSON.stringify(responseData), "EX", PRODUCT_CACHE_TTL);
+    if (products.length > 0) {
+      await writeCache(cacheKey, responseData);
     }
 
     res.status(200).json(responseData);
@@ -117,9 +114,9 @@ export const getProductbyId = async (req, res) => {
   try{
     // Check cached first
     const cacheKey = await productCacheKey("item", id);
-    const cached = await redis.get(cacheKey);
+    const cached = await readCache(cacheKey);
     if(cached){
-      return res.status(200).json(JSON.parse(cached)) // { success: true, data: products}
+      return res.status(200).json(cached) // { success: true, data: products}
     }
 
     const products = await Product.findById(id).lean();
@@ -130,7 +127,7 @@ export const getProductbyId = async (req, res) => {
     // The response data store in redis
     const responseData = {success: true, data: products}
     // Store in cached for future access
-    await redis.set(cacheKey, JSON.stringify(responseData), "EX", PRODUCT_CACHE_TTL);
+    await writeCache(cacheKey, responseData);
 
     res.status(200).json(responseData);
     // { success: true, data: products};

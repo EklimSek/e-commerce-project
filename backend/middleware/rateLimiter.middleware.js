@@ -9,6 +9,8 @@ const makeLimiter = (windowMs, max, message, prefix) =>
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false, message },
+    // If Redis is down, let requests through instead of failing them all
+    passOnStoreError: true,
     store: new RedisStore({
       // ioredis exposes raw commands via .call(command, ...args)
       sendCommand: (...args) => redis.call(...args),

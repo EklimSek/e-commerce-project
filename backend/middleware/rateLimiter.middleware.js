@@ -2,10 +2,11 @@ import { rateLimit } from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
 import redis from "../config/redis.js";
 
-const makeLimiter = (windowMs, max, message, prefix) =>
+const makeLimiter = (windowMs, max, message, prefix, options = {}) =>
   rateLimit({
     windowMs,
     max,
+    ...options,
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false, message },
@@ -18,12 +19,32 @@ const makeLimiter = (windowMs, max, message, prefix) =>
     }),
   });
 
-// Strict — auth endpoints, prime brute-force/credential-stuffing targets
-export const authLimiter = makeLimiter(
+// Login per IP. Only failed logins count, so a shared wifi isn't blocked
+// by people who type their password right.
+export const loginLimiter = makeLimiter(
   10 * 60 * 1000, // 10 min
-  5,
+  10,
   "Too many login attempts. Try again later.",
-  "rl:auth:",
+  "rl:login:",
+  { skipSuccessfulRequests: true },
+);
+
+// Login per account: stops someone guessing one person's password from
+// many IPs. Runs after validate(), so the email is already lowercase.
+export const accountLimiter = makeLimiter(
+  15 * 60 * 1000, // 15 min
+  5,
+  "Too many failed logins for this account. Try again in 15 minutes.",
+  "rl:account:",
+  { skipSuccessfulRequests: true, keyGenerator: (req) => req.body.email },
+);
+
+// Signup per IP, counted apart from login
+export const signupLimiter = makeLimiter(
+  60 * 60 * 1000, // 1 hour
+  5,
+  "Too many accounts created. Try again later.",
+  "rl:signup:",
 );
 
 // Strict — checkout / cancel, prevents hammering Bakong via your API
